@@ -1,0 +1,2595 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090e16" />
+    <title>JARVIS · Mission Control</title>
+    <link rel="icon" href="data:," />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';base-uri 'none'"><style>:root {
+  color-scheme: dark;
+  --bg: #0a0e15;
+  --side: #0b1119;
+  --panel: #111923;
+  --line: #25313e;
+  --muted: #9baab9;
+  --ink: #eaf0f5;
+  --aqua: #60dfd0;
+  --violet: #ae9af1;
+  --amber: #e9b96f;
+  --blue: #84b2f4;
+  --green: #85d4a6;
+  --gray: #98aab9;
+  --red: #ef9a9f;
+  --mono: ui-monospace, Consolas, monospace;
+  font-family: "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--ink);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+select,
+input {
+  outline-offset: 4px;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+g:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--aqua);
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  color: inherit;
+  background: none;
+  border: 0;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 14px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.workspace {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+.brand-wrap {
+  padding: 26px 24px 22px;
+  border-bottom: 1px solid #202c37;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.brand strong {
+  display: block;
+  font-size: 1.26rem;
+  letter-spacing: 3.6px;
+  line-height: 1.1;
+  font-weight: 720;
+}
+.brand small {
+  font: 9px var(--mono);
+  letter-spacing: 2.5px;
+  color: #90a7b6;
+}
+.nav-group {
+  margin: 18px 12px 0;
+}
+.nav-label,
+.eyebrow,
+.micro,
+.scene-meta,
+.scene-code,
+.axis,
+.source-label,
+.auth-art-foot {
+  font: 600 10px var(--mono);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.nav-label {
+  margin: 0 10px 7px;
+  color: #7f93a5;
+  font-size: 10px;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  color: #a6b4c3;
+  font-size: 0.86rem;
+  line-height: 1.24;
+  border-radius: 6px;
+  min-height: 33px;
+  border: 1px solid transparent;
+}
+.nav-link span {
+  flex: 1;
+}
+.nav-link.selected {
+  background: #102a2e;
+  border-color: #25474b;
+  color: #81e6dc;
+}
+.nav-link:hover,
+.operator:hover {
+  background: #16212d;
+}
+.nav-link.selected:hover {
+  background: #19363a;
+}
+nav {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2b3d4b transparent;
+  flex: 1;
+  padding-bottom: 16px;
+}
+.operator {
+  border-top: 1px solid var(--line);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+}
+.operator > b {
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #253341;
+  border: 1px solid #405262;
+  font: 600 13px var(--mono);
+  color: #c4d2dd;
+}
+.operator span {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.operator small,
+.roster-mini small,
+.list-row small,
+.row-btn small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.operator svg {
+  color: var(--muted);
+}
+.top {
+  height: 61px;
+  border-bottom: 1px solid #202b36;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 clamp(18px, 2.4vw, 44px);
+  background: #0c121b;
+}
+.crumb,
+.top-right,
+.local,
+.mode,
+.date,
+.actions,
+.minor,
+.legend,
+.office-foot,
+.eyebrow,
+.scene-meta,
+.panel-link,
+.text-btn,
+.btn,
+.auth-art-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crumb {
+  color: #94a3b4;
+  font-size: 0.82rem;
+  gap: 13px;
+}
+.crumb i {
+  font-style: normal;
+  color: #4b5b6b;
+}
+.crumb b {
+  font-weight: 500;
+  color: #d6e0e9;
+}
+.top-right {
+  gap: 18px;
+}
+.local,
+.date {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.mode {
+  border: 1px solid #54432e;
+  background: #251f18;
+  color: var(--amber);
+  border-radius: 5px;
+  padding: 4px 9px;
+  gap: 6px;
+}
+.mode.observe {
+  color: var(--aqua);
+  border-color: #2b5354;
+  background: #11292e;
+}
+.mode select {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 12px var(--mono);
+  padding: 1px 0;
+}
+.mode option,
+select option {
+  background: #17202a;
+  color: #dfebf4;
+}
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.content {
+  width: 100%;
+  max-width: 1740px;
+  margin: 0 auto;
+  padding: 28px clamp(18px, 2.4vw, 44px) 32px;
+  flex: 1;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 23px;
+}
+.eyebrow {
+  color: var(--aqua);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.short-line {
+  width: 21px;
+  height: 1px;
+  background: var(--aqua);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(28px, 2.55vw, 44px);
+  font-weight: 600;
+  letter-spacing: -1.45px;
+  line-height: 1.16;
+  margin: 7px 0;
+}
+h2 {
+  font-size: 1.04rem;
+  letter-spacing: -0.3px;
+  font-weight: 620;
+}
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+}
+.muted {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 18px;
+}
+.aqua {
+  --tone: var(--aqua);
+}
+.violet {
+  --tone: var(--violet);
+}
+.amber {
+  --tone: var(--amber);
+}
+.blue {
+  --tone: var(--blue);
+}
+.green {
+  --tone: var(--green);
+}
+.gray {
+  --tone: var(--gray);
+}
+.red {
+  --tone: var(--red);
+}
+.stat,
+.panel,
+.agent-card,
+.project {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.stat {
+  padding: 15px 17px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+.stat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tone) 35%, transparent),
+    transparent
+  );
+}
+.stat:hover,
+.agent-card:hover,
+.project:hover {
+  border-color: #506071;
+}
+.stat > div:first-child,
+.stat-val {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.stat > div:first-child > span:last-child {
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: #c3cfda;
+}
+.mark {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, #101722);
+  border: 1px solid color-mix(in srgb, var(--tone) 23%, #17202b);
+  display: inline-grid;
+  place-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 7px;
+  flex: none;
+}
+.stat .mark {
+  width: 28px;
+  height: 28px;
+}
+.stat-val {
+  justify-content: space-between;
+  margin: 11px 0 3px;
+}
+.stat-val strong {
+  font-size: clamp(25px, 2.4vw, 38px);
+  letter-spacing: -1.2px;
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.mini {
+  width: 30%;
+  max-width: 75px;
+  height: 22px;
+  color: var(--tone);
+}
+.stat small,
+.minor {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 16px;
+}
+.dashboard-grid > div {
+  min-width: 0;
+}
+.bottom {
+  margin-top: 16px;
+}
+.panel {
+  overflow: hidden;
+}
+.panel-head {
+  min-height: 54px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 17px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.panel-head h2 svg {
+  color: #9fb0c1;
+}
+.icon-btn {
+  display: grid;
+  place-content: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #344252;
+  border-radius: 5px;
+  color: #aab9c8;
+}
+.icon-btn:hover,
+.btn:hover,
+.text-btn:hover {
+  color: var(--aqua);
+  border-color: #50767c;
+}
+.scene-wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #0e1924;
+  background-image:
+    radial-gradient(ellipse at 48% 56%, #1b354147, transparent 68%),
+    linear-gradient(28deg, transparent 49%, #23344660 50%, transparent 51%),
+    linear-gradient(-28deg, transparent 49%, #23344660 50%, transparent 51%);
+  background-size:
+    auto,
+    40px 22px,
+    40px 22px;
+}
+.room {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 21.2vw, 350px);
+  padding: 7px 10px 5px;
+  filter: drop-shadow(0 12px 8px #03091265);
+}
+.scene-meta,
+.scene-code,
+.axis,
+.scene-pause {
+  position: absolute;
+  z-index: 1;
+}
+.scene-meta {
+  top: 13px;
+  left: 14px;
+  background: #0d1722dd;
+  border: 1px solid #304250;
+  border-radius: 4px;
+  color: #bed0dc;
+  padding: 5px 7px;
+  font-size: 9px;
+  letter-spacing: 1.1px;
+}
+.scene-meta .dot {
+  color: var(--aqua);
+  width: 4px;
+  height: 4px;
+}
+.scene-code,
+.axis {
+  font: 9px var(--mono);
+  letter-spacing: 1.5px;
+  color: #8ba0b0;
+}
+.scene-code {
+  right: 15px;
+  top: 17px;
+}
+.axis {
+  left: 15px;
+  bottom: 13px;
+}
+.scene-pause {
+  right: 13px;
+  bottom: 11px;
+  color: #a4bcc8;
+  border-radius: 4px;
+  width: 26px;
+  height: 24px;
+  border: 1px solid #344653;
+  background: #101a25;
+}
+.seat {
+  cursor: pointer;
+}
+.seat .seat-label {
+  transition: filter 0.2s;
+}
+.seat:hover .seat-label,
+.seat:focus-visible .seat-label {
+  filter: drop-shadow(0 0 3px #b0fdf9);
+}
+.beacon {
+  animation: signal 2.1s ease-in-out infinite alternate;
+}
+.paused .beacon {
+  animation-play-state: paused;
+}
+@keyframes signal {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.office-foot {
+  min-height: 41px;
+  justify-content: space-between;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+}
+.legend {
+  gap: 13px;
+}
+.legend span {
+  color: #b7c4d0;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.source-label,
+.micro {
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  color: #9aabba;
+}
+.timeline {
+  padding: 0 16px;
+}
+.event {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 16px 0;
+  border-bottom: 1px solid #23303b;
+}
+.event:last-child {
+  border: 0;
+}
+.event > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.event strong,
+.list-row b,
+.roster-mini b {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 580;
+}
+.event small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  margin-top: 4px;
+}
+.event time {
+  font: 10px var(--mono);
+  color: #92a3b3;
+  align-self: flex-start;
+}
+.event:hover strong,
+.row-btn:hover,
+.panel-link:hover,
+.list-row:hover b,
+.roster-mini button:hover b {
+  color: var(--aqua);
+}
+.panel-link {
+  width: 100%;
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  color: #a6bac7;
+  font-size: 0.79rem;
+  padding: 11px;
+}
+.micro {
+  border: 1px solid #34414e;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.text-btn {
+  font-size: 0.76rem;
+  color: #a4b9c7;
+}
+.tablewrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th {
+  font: 10px var(--mono);
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  background: #101721;
+  color: #9bacbb;
+}
+td,
+th {
+  padding: 10px 14px;
+  border-bottom: 1px solid #23303a;
+}
+td {
+  font-size: 0.77rem;
+  color: #b5c3d0;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.row-btn {
+  text-align: left;
+  font-size: 0.84rem;
+  padding: 0;
+}
+.row-btn small {
+  font: 10px var(--mono);
+  color: #91a5b4;
+  margin-bottom: 4px;
+}
+.tag {
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 9%, #101721);
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, #14202a);
+  font: 11px var(--mono);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.roster-mini {
+  padding: 0 15px;
+}
+.roster-mini button,
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 13px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.roster-mini button > span:nth-child(2),
+.list-row > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roster-mini button:last-child,
+.list-row:last-child {
+  border: 0;
+}
+.list-row {
+  padding: 16px;
+}
+.columns,
+.project-grid,
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.project-grid,
+.agent-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.project,
+.agent-card {
+  text-align: left;
+  padding: 19px;
+}
+.project > .tag {
+  float: right;
+}
+.project h2 {
+  margin: 16px 0;
+}
+.agent-card > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.agent-card h3 {
+  margin: 15px 0 2px;
+  letter-spacing: 1px;
+}
+.agent-card small {
+  display: block;
+  margin-top: 15px;
+  font: 11px var(--mono);
+  color: #a5b4c3;
+}
+.notice,
+.empty {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.notice {
+  padding: 12px 15px;
+  border: 1px solid #334354;
+  border-radius: 7px;
+  color: #b6c9d6;
+  background: #121d29;
+  font-size: 0.85rem;
+  margin-bottom: 22px;
+}
+.empty {
+  padding: 23px 18px;
+}
+.empty .muted {
+  margin-top: 4px;
+}
+.subhead {
+  margin: 23px 0 13px;
+}
+.pad {
+  padding: 16px;
+}
+.pad h3 {
+  margin: 12px 0 5px;
+}
+.pad .muted {
+  margin-bottom: 15px;
+}
+dl {
+  margin: 0;
+}
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+  padding: 9px 0;
+  border-bottom: 1px solid #26323e;
+}
+dl > div:last-child {
+  border: 0;
+}
+dt {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+dd {
+  margin: 0;
+  font: 12px/1.55 var(--mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+  max-width: 65%;
+}
+.actions {
+  margin-top: 17px;
+  flex-wrap: wrap;
+}
+.btn,
+select {
+  padding: 6px 9px;
+  border: 1px solid #364656;
+  border-radius: 5px;
+  background: #17212e;
+  color: #d5dfe7;
+  font-size: 0.85rem;
+}
+.btn {
+  padding: 9px 13px;
+}
+footer {
+  border-top: 1px solid #1c2935;
+  color: #8599aa;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 10px var(--mono);
+  padding: 13px clamp(18px, 2.4vw, 44px);
+  letter-spacing: 1px;
+}
+footer > .dot {
+  color: #64958e;
+}
+footer > span:last-child {
+  margin-left: auto;
+}
+dialog {
+  background: #121c27;
+  border: 1px solid #3c505e;
+  color: var(--ink);
+  border-radius: 12px;
+  width: min(480px, calc(100% - 26px));
+  max-height: 86dvh;
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #030910b5;
+  backdrop-filter: blur(4px);
+}
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+}
+dialog h2 {
+  font-size: 1.55rem;
+}
+dialog .muted {
+  margin: 5px 0 15px;
+  overflow-wrap: anywhere;
+}
+dialog h3 {
+  margin: 22px 0 7px;
+}
+dialog .tag {
+  margin: 3px 0 8px;
+}
+.mobile,
+.scrim {
+  display: none;
+}
+.failure {
+  max-width: 530px;
+  margin: 20vh auto;
+  padding: 20px;
+}
+.failure button {
+  margin-top: 20px;
+}
+.login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  max-width: 1400px;
+  margin: auto;
+  padding: 6vw;
+  gap: 5vw;
+}
+.auth-art {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at center, #182b39, #111a25 80%);
+  padding: 24px;
+}
+.auth-room .room {
+  height: auto;
+  min-height: 230px;
+  margin: 20px 0;
+}
+.auth-art-foot {
+  color: #90aaba;
+  font-size: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.auth-form {
+  max-width: 370px;
+}
+.auth-form h1 {
+  margin: 12px 0;
+}
+.auth-form form {
+  margin: 25px 0 15px;
+}
+.auth-form label {
+  display: block;
+  font-size: 0.85rem;
+  color: #bfccd8;
+  margin: 0 0 6px;
+}
+input {
+  background: #111b25;
+  border: 1px solid #3c4e5f;
+  color: white;
+  padding: 10px 12px;
+  border-radius: 6px;
+  width: 100%;
+}
+.primary {
+  background: #68dcd0;
+  border-radius: 6px;
+  color: #081b1d;
+  font-weight: 650;
+  width: 100%;
+  padding: 11px;
+}
+.error {
+  color: #ffc1be;
+  font-size: 0.85rem;
+  margin: 10px 0;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #0009;
+}
+.scene-wrap:has(+ .office-foot) g:focus {
+  outline-offset: 0;
+}
+#view > .panel > .scene-wrap .room {
+  height: clamp(320px, 40vw, 570px);
+}
+@media (min-width: 1650px) {
+  .layout {
+    grid-template-columns: 235px minmax(0, 1fr);
+  }
+  .nav-link {
+    padding: 10px;
+  }
+  .event {
+    padding: 21px 0;
+  }
+}
+@media (max-width: 1180px) {
+  .layout {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .brand-wrap {
+    padding: 23px 16px;
+  }
+  .stat {
+    padding: 12px;
+  }
+  .stat > div:first-child {
+    gap: 6px;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1.42fr) minmax(250px, 1fr);
+  }
+  .panel-head {
+    padding: 10px 13px;
+  }
+  .event {
+    gap: 7px;
+    padding: 14px 0;
+  }
+  .timeline {
+    padding: 0 12px;
+  }
+  .date {
+    display: none;
+  }
+  .stats {
+    gap: 10px;
+  }
+  .top-right {
+    gap: 10px;
+  }
+}
+@media (max-width: 950px) {
+  .layout {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+  .nav-group {
+    margin-left: 7px;
+    margin-right: 7px;
+  }
+  .nav-link {
+    font-size: 0.81rem;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .room {
+    height: 300px;
+  }
+  .project-grid,
+  .agent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bottom {
+    margin-top: 14px;
+  }
+  .timeline .event {
+    padding: 13px 0;
+  }
+}
+@media (max-width: 700px) {
+  .layout {
+    display: block;
+  }
+  .top {
+    height: 54px;
+    padding: 0 14px;
+  }
+  .crumb {
+    gap: 8px;
+  }
+  .crumb > svg,
+  .crumb > span,
+  .crumb > i,
+  .local {
+    display: none;
+  }
+  .mobile {
+    display: grid;
+  }
+  .content {
+    padding: 20px 14px;
+  }
+  .heading {
+    margin-bottom: 17px;
+  }
+  .stats {
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+  .stat {
+    padding: 12px;
+  }
+  .stat-val strong {
+    font-size: 27px;
+  }
+  .stat > div:first-child > span:last-child {
+    font-size: 0.81rem;
+  }
+  .stat small {
+    font-size: 0.7rem;
+  }
+  aside {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 217px;
+    transform: translateX(-101%);
+    visibility: hidden;
+  }
+  .nav-open aside {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .nav-open .scrim {
+    display: block;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .room {
+    height: auto;
+    min-height: 215px;
+    padding-top: 26px;
+  }
+  .dashboard-grid {
+    gap: 13px;
+  }
+  .operator {
+    padding: 12px;
+  }
+  .scene-meta {
+    font-size: 8px;
+  }
+  .login {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 25px;
+    align-content: center;
+  }
+  .auth-art {
+    padding: 16px;
+  }
+  .auth-room .room {
+    height: 145px;
+    min-height: 0;
+    margin: 0;
+  }
+  .auth-art-foot {
+    display: none;
+  }
+  .auth-form {
+    width: 100%;
+    max-width: 100%;
+  }
+  .legend {
+    gap: 9px;
+  }
+  .tablewrap td,
+  .tablewrap th {
+    padding: 9px;
+  }
+  .project-grid,
+  .agent-grid {
+    gap: 10px;
+  }
+  .agent-card,
+  .project {
+    padding: 13px;
+  }
+  .micro,
+  .source-label {
+    font-size: 8px;
+  }
+  #view > .panel > .scene-wrap .room {
+    height: auto;
+    min-height: 240px;
+  }
+}
+@media (max-width: 400px) {
+  .stat .mark {
+    width: 23px;
+    height: 23px;
+  }
+  .stat .mark svg {
+    width: 14px;
+  }
+  .stat {
+    padding: 10px;
+  }
+  .stat > div:first-child {
+    gap: 5px;
+  }
+  .legend {
+    gap: 6px;
+  }
+  .office-foot {
+    padding: 9px;
+  }
+  .agent-grid,
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+  .mini {
+    width: 25%;
+  }
+  .panel-head h2 {
+    font-size: 0.97rem;
+  }
+  .room {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .source-label {
+    letter-spacing: 0.6px;
+  }
+}
+.occupied-active {
+  animation: work-shift 2.8s ease-in-out infinite alternate;
+}
+.paused .occupied-active {
+  animation-play-state: paused;
+}
+@keyframes work-shift {
+  to {
+    transform: translateY(-1.2px);
+  }
+}
+.replay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.replay > div {
+  display: flex;
+  gap: 6px;
+}
+.replay .btn {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.dashboard-grid > div > .panel {
+  height: 100%;
+}
+.dashboard-grid > div > .panel:has(.timeline) {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-grid .timeline {
+  flex: 1;
+  display: grid;
+}
+.dashboard-grid .timeline .event {
+  align-self: stretch;
+}
+</style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="dialog" aria-labelledby="detail-title"><div id="dialogContent"></div></dialog>
+    <script type="module">
+const esc = (v) =>
+  String(v ?? "Unknown").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const paths = {
+  overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  office: "m3 8 9-5 9 5-9 5z M3 8v9l9 5 9-5V8 M12 13v9",
+  agents: "M12 4v3 M5 7h14v12H5z M2 11v4 M22 11v4 M9 12h.2 M15 12h.2 M9 16h6",
+  org: "M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z",
+  tasks: "M9 4H4v16h16V4h-5 M9 3h6v4H9z M8 13l3 3 5-6",
+  runs: "m9 5 10 7-10 7z",
+  portfolio: "M3 7h18v13H3z M8 7V4h8v3 M3 12q9 4 18 0",
+  finance: "M3 20h18 M6 16v-5 M12 16V4 M18 16V8",
+  comm: "M3 4h18v12H9l-6 4z M7 9h10",
+  memory: "M4 4q5-2 8 1 4-3 8-1v15q-4-2-8 1-4-3-8-1z M12 5v15",
+  approval: "m12 2 8 4v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6",
+  health: "M2 12h5l3-8 4 16 3-8h5",
+  settings:
+    "M4 6h7m5 0h4 M4 12h12m4 0h1 M4 18h3m5 0h8 M11 4h5v4h-5z M15 10h4v4h-4z M7 16h5v4H7z",
+  game: "M7 7h10q3 0 4 8t-5 1H8q-6 7-5-1t4-8z M7 10v5 M5 12h4 M16 11h.1 M18 14h.1",
+  stop: "m8 3 8 0 5 5v8l-5 5H8l-5-5V8z M12 7v6 M12 16h.1",
+  chevron: "m9 5 7 7-7 7",
+  down: "m6 9 6 6 6-6",
+  menu: "M3 6h18 M3 12h18 M3 18h18",
+  close: "m5 5 14 14 M19 5 5 19",
+  pulse: "M2 13h5l3-8 4 14 3-8h5",
+  clock: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+  chip: "M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4",
+  token: "m12 2 9 5v10l-9 5-9-5V7z M8 10l4-2 4 2v5l-4 2-4-2z",
+  layers: "m3 7 9-5 9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5",
+  expand: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
+  pause: "M8 5v14 M16 5v14",
+  check: "m4 12 5 5L20 6",
+  branch: "M6 3v12q0 4 4 4h4 M6 12q10 0 11-7 M14 4h4v4",
+  lock: "M5 11h14v10H5z M8 11V8a4 4 0 0 1 8 0v3",
+  power: "M12 2v10 M6 5a9 9 0 1 0 12 0",
+  filter: "M3 6h18 M6 12h12 M9 18h6",
+  screen: "M3 4h18v13H3z M12 17v4 M8 21h8",
+  radio:
+    "M9 8a5 5 0 0 0 0 8 M15 8a5 5 0 0 1 0 8 M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14 M12 12h.1",
+  review: "M4 4h10v14H4z M15 15l6 6 M18 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  activity: "M3 18h4v-6H3z M10 18h4V6h-4z M17 18h4V9h-4z",
+  calendar: "M3 6h18v14H3z M7 3v6 M17 3v6 M3 11h18",
+  user: "M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M4 21v-2a8 8 0 0 1 16 0v2",
+  bolt: "m14 2-11 12h8l-1 8 11-13h-8z",
+  logout: "M10 4H4v16h6 M9 12h12m-4-4 4 4-4 4",
+  search: "M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M15 15l6 6",
+  file: "M5 3h9l5 5v13H5z M13 3v6h6 M8 13h8 M8 17h6",
+};
+const ico = (name, size = 18) =>
+  '<svg aria-hidden="true" width="' +
+  size +
+  '" height="' +
+  size +
+  '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+  (paths[name] || paths.layers) +
+  '"/></svg>';
+const logo =
+  '<svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true"><path fill="#46e6dc" d="M19 2 35 10v13l-7 4V14l-9-5L8 15v10l10 6v7L2 29V12z"/><path fill="#88f6ed" d="m12 17 8-5 5 3v14l-7 4-7-4v-7l7 4 2-1v-6l-8 5z"/></svg>';
+function tag(v) {
+  let s = String(v || "Unknown");
+  return (
+    '<span class="tag ' +
+    ({
+      Working: "aqua",
+      "In progress": "aqua",
+      "In review": "violet",
+      Reviewing: "violet",
+      Completed: "green",
+      Idle: "gray",
+      Queued: "amber",
+      Simulated: "amber",
+      Manual: "blue",
+      Observed: "green",
+      Blocked: "red",
+      "Awaiting approval": "amber",
+      Collaborating: "blue",
+    }[s] || "gray") +
+    '">' +
+    esc(s) +
+    "</span>"
+  );
+}
+const mark = (i, color) =>
+  '<span class="mark ' + color + '">' + ico(i) + "</span>";
+const fmt = (v) =>
+  typeof v === "number" ? v.toLocaleString("en-US") : "Unknown";
+
+
+// Axonometric coordinates in floor modules. Heights are independent of floor spacing.
+const P = (x, y, z = 0) => [270 + (x - y) * 23, 72 + (x + y) * 10.2 - z * 18];
+const xy = (p) => p.map((n) => +n.toFixed(2)).join(",");
+const poly = (pts, color, stroke = "none", w = 0.65) =>
+  '<polygon points="' +
+  pts.map((p) => xy(P(...p))).join(" ") +
+  '" fill="' +
+  color +
+  '" stroke="' +
+  stroke +
+  '" stroke-width="' +
+  w +
+  '"/>';
+const line = (a, b, c, w = 1) =>
+  '<line x1="' +
+  P(...a)[0] +
+  '" y1="' +
+  P(...a)[1] +
+  '" x2="' +
+  P(...b)[0] +
+  '" y2="' +
+  P(...b)[1] +
+  '" stroke="' +
+  c +
+  '" stroke-width="' +
+  w +
+  '"/>';
+function box(x, y, w, d, z, h, t, l, r, edge = "none") {
+  const a = [x, y, z + h],
+    b = [x + w, y, z + h],
+    c = [x + w, y + d, z + h],
+    e = [x, y + d, z + h];
+  return (
+    poly([e, c, [x + w, y + d, z], [x, y + d, z]], l, edge) +
+    poly([b, c, [x + w, y + d, z], [x + w, y, z]], r, edge) +
+    poly([a, b, c, e], t, edge)
+  );
+}
+function plant(x, y) {
+  let s = box(x, y, 0.58, 0.58, 0, 0.52, "#3c545e", "#263b46", "#182e39");
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4,
+      dx = Math.cos(a) * 0.48,
+      dy = Math.sin(a) * 0.45;
+    s += poly(
+      [
+        [x + 0.3, y + 0.3, 0.5],
+        [x + 0.23 + dx * 0.7, y + 0.32 + dy * 0.7, 1.08],
+        [x + 0.28 + dx, y + 0.3 + dy, 1.22 + (i % 3) * 0.13],
+        [x + 0.37 + dx * 0.5, y + 0.31 + dy * 0.5, 0.79],
+      ],
+      ["#388d80", "#4dbba1", "#286b63"][i % 3],
+    );
+  }
+  return s;
+}
+function rack(x, y) {
+  let s = box(
+    x,
+    y,
+    0.8,
+    0.85,
+    0,
+    2.15,
+    "#354655",
+    "#1d2b38",
+    "#101e2b",
+    "#506676",
+  );
+  for (let i = 0; i < 6; i++) {
+    s += box(
+      x + 0.08,
+      y + 0.85,
+      0.64,
+      0.05,
+      0.22 + i * 0.29,
+      0.16,
+      "#2f4350",
+      "#0b1622",
+      "#263948",
+    );
+    s += line(
+      [x + 0.15, y + 0.915, 0.29 + i * 0.29],
+      [x + 0.41, y + 0.915, 0.29 + i * 0.29],
+      i % 3 ? "#477a81" : "#71e5cf",
+      1.5,
+    );
+  }
+  return s;
+}
+function monitor(x, y, z, a) {
+  let s = box(
+    x + 0.35,
+    y + 0.08,
+    0.2,
+    0.25,
+    z,
+    0.3,
+    "#374456",
+    "#24303e",
+    "#151e2a",
+  );
+  s += box(x, y, 1.1, 0.14, z + 0.24, 0.69, "#647588", "#122b3b", "#344455");
+  s += poly(
+    [
+      [x + 0.06, y + 0.15, z + 0.84],
+      [x + 0.99, y + 0.15, z + 0.84],
+      [x + 0.99, y + 0.15, z + 0.34],
+      [x + 0.06, y + 0.15, z + 0.34],
+    ],
+    "#103a48",
+  );
+  for (let i = 0; i < 4; i++)
+    s += line(
+      [x + 0.15, y + 0.153, z + 0.73 - i * 0.09],
+      [x + 0.39 + (i % 2) * 0.33, y + 0.153, z + 0.73 - i * 0.09],
+      a,
+      0.95,
+    );
+  return s;
+}
+function chair(x, y) {
+  return (
+    box(
+      x + 0.22,
+      y + 0.2,
+      0.28,
+      0.3,
+      0.05,
+      0.38,
+      "#263746",
+      "#101a27",
+      "#263241",
+    ) +
+    box(x, y, 0.68, 0.66, 0.43, 0.17, "#405069", "#293547", "#1b2a3c") +
+    box(x, y + 0.53, 0.68, 0.13, 0.59, 0.74, "#51617a", "#2c394e", "#1f2b40")
+  );
+}
+function bot(x, y, a) {
+  return (
+    box(
+      x + 0.1,
+      y + 0.12,
+      0.58,
+      0.52,
+      0.52,
+      0.66,
+      "#637381",
+      "#364855",
+      "#293b48",
+    ) +
+    box(x, y, 0.81, 0.7, 1.14, 0.57, "#b8cbd3", "#8ca3af", "#627b8c") +
+    box(
+      x + 0.07,
+      y + 0.69,
+      0.67,
+      0.05,
+      1.28,
+      0.24,
+      "#233a47",
+      "#132733",
+      "#1e3541",
+    ) +
+    line([x + 0.18, y + 0.75, 1.42], [x + 0.31, y + 0.75, 1.42], a, 2.6) +
+    line([x + 0.46, y + 0.75, 1.42], [x + 0.59, y + 0.75, 1.42], a, 2.6) +
+    box(x + 0.29, y + 0.17, 0.21, 0.21, 1.72, 0.1, a, a, "#39878a")
+  );
+}
+const tones = {
+  Working: "#54e8db",
+  Reviewing: "#ae9aff",
+  Collaborating: "#85b8fd",
+  Idle: "#bdcbd2",
+  Blocked: "#f18f91",
+  "Awaiting approval": "#f2bd70",
+  Offline: "#667886",
+  Unknown: "#93a6b7",
+};
+function station(x, y, agent) {
+  const a = tones[agent.state] || tones.Unknown,
+    planned = agent.kind === "Planned",
+    color = planned ? "#63808b" : a;
+  let s = poly(
+    [
+      [x - 0.32, y - 0.3, 0.025],
+      [x + 2.92, y - 0.3, 0.025],
+      [x + 2.92, y + 2.3, 0.025],
+      [x - 0.32, y + 2.3, 0.025],
+    ],
+    "#223547",
+    planned ? "#466274" : a,
+    0.7,
+  );
+  s +=
+    box(
+      x + 0.16,
+      y + 0.1,
+      0.23,
+      0.87,
+      0.1,
+      0.91,
+      "#40586c",
+      "#263748",
+      "#192c3b",
+    ) +
+    box(
+      x + 2.39,
+      y + 0.1,
+      0.23,
+      0.87,
+      0.1,
+      0.91,
+      "#40586c",
+      "#263748",
+      "#192c3b",
+    );
+  s += box(
+    x,
+    y,
+    2.8,
+    1.16,
+    1,
+    0.17,
+    "#788999",
+    "#455565",
+    "#36485a",
+    "#91a0ac",
+  );
+  s += line([x + 0.08, y + 1.17, 1.09], [x + 2.72, y + 1.17, 1.09], color, 1.6);
+  s +=
+    monitor(x + 0.18, y + 0.13, 1.17, color) +
+    monitor(x + 1.38, y + 0.13, 1.17, color);
+  s += box(
+    x + 0.79,
+    y + 0.74,
+    0.94,
+    0.26,
+    1.17,
+    0.045,
+    "#253646",
+    "#374859",
+    "#223341",
+  );
+  s += chair(x + 0.98, y + 1.3);
+  if (!planned)
+    s +=
+      '<g class="' +
+      (["Working", "Reviewing", "Collaborating"].includes(agent.state)
+        ? "occupied-active"
+        : "occupied") +
+      '">' +
+      bot(x + 1.04, y + 1.11, color) +
+      "</g>";
+  const [px, py] = P(x + 1.35, y + 1.8, 2.72);
+  s +=
+    '<g class="seat-label"><rect x="' +
+    (px - 37) +
+    '" y="' +
+    (py - 12) +
+    '" width="74" height="17" rx="4" fill="#101d29" stroke="' +
+    color +
+    '" stroke-opacity=".68"/><circle class="' +
+    (["Working", "Reviewing", "Collaborating"].includes(agent.state)
+      ? "beacon"
+      : "") +
+    '" cx="' +
+    (px - 28) +
+    '" cy="' +
+    (py - 3.5) +
+    '" r="2.1" fill="' +
+    color +
+    '"/><text x="' +
+    (px + 3) +
+    '" y="' +
+    py +
+    '" text-anchor="middle" fill="' +
+    color +
+    '" font-size="8" font-family="monospace" letter-spacing="1">' +
+    esc(agent.name) +
+    "</text></g>";
+  return (
+    '<g class="seat" role="button" tabindex="0" aria-label="Open ' +
+    esc(agent.name) +
+    ' workstation" data-agent="' +
+    esc(agent.id) +
+    '"><title>' +
+    esc(agent.name + " · " + agent.role + " · " + agent.state) +
+    "</title>" +
+    s +
+    "</g>"
+  );
+}
+function room() {
+  let s = box(
+    0,
+    0,
+    14,
+    10,
+    -0.32,
+    0.32,
+    "#273646",
+    "#17232e",
+    "#172635",
+    "#506272",
+  );
+  for (let x = 0; x <= 14; x++)
+    s += line([x, 0, 0.01], [x, 10, 0.01], "#435264", 0.65);
+  for (let y = 0; y <= 10; y++)
+    s += line([0, y, 0.01], [14, y, 0.01], "#435264", 0.65);
+  s += box(0, 0, 14, 0.14, 0, 2.32, "#65788b", "#34465a", "#3a4a5c");
+  s += box(0, 0, 0.14, 10, 0, 2.32, "#6a7c8e", "#293949", "#293b4d");
+  for (let i = 0; i < 14; i += 2) {
+    s += line([i, 0.15, 0.1], [i, 0.15, 2.23], "#1a2838", 1.7);
+    s += line([i + 0.13, 0.16, 2.12], [i + 1.81, 0.16, 2.12], "#97bac7", 1.7);
+  }
+  for (let j = 0; j < 10; j += 2)
+    s += line([0.15, j, 0.1], [0.15, j, 2.2], "#172738", 1.6);
+  // Wall-mounted command display and raised floor conduits.
+  s += box(
+    1.2,
+    0.15,
+    4.25,
+    0.1,
+    0.64,
+    1.32,
+    "#607583",
+    "#101f30",
+    "#42576a",
+    "#627587",
+  );
+  for (let i = 0; i < 13; i++)
+    s += line(
+      [1.48 + i * 0.26, 0.27, 0.82],
+      [1.48 + i * 0.26, 0.27, 1.03 + (0.5 + 0.5 * Math.sin(i * 0.88)) * 0.62],
+      i % 3 ? "#438fa2" : "#74d8d2",
+      2.1,
+    );
+  for (let j = 1; j < 8; j += 2) {
+    s += poly(
+      [
+        [0.15, j, 0.8],
+        [0.15, j + 1.55, 0.8],
+        [0.15, j + 1.55, 1.94],
+        [0.15, j, 1.94],
+      ],
+      "#172e42",
+      "#506475",
+    );
+    s += line([0.16, j + 0.12, 1.77], [0.16, j + 1.44, 1.77], "#5b9ba8", 1.5);
+  }
+  s +=
+    line([0, 10, -0.13], [14, 10, -0.13], "#4b8c9b", 1.2) +
+    line([14, 0, -0.13], [14, 10, -0.13], "#52758d", 1.2);
+  for (let i = 0; i < 4; i++) s += rack(9.15 + i * 1.04, 0.36);
+  return s;
+}
+function officeScene(agents, planning = false) {
+  const occupants = agents.filter((a) =>
+    planning ? a.kind === "Planned" : a.kind !== "Planned",
+  );
+  const coords = planning
+    ? [
+        [1, 0.65],
+        [4.6, 0.65],
+        [8, 0.65],
+        [1, 3.8],
+        [4.6, 3.8],
+        [8.6, 3.8],
+        [4.7, 7.1],
+        [9.1, 7.1],
+      ]
+    : [
+        [2, 1.4],
+        [8.3, 3.3],
+        [3.25, 6.5],
+      ];
+  let objects = [
+    [0.7, 8.4, plant(0.7, 8.4)],
+    [12.6, 2.1, plant(12.6, 2.1)],
+    [12.8, 8.8, plant(12.8, 8.8)],
+  ];
+  occupants.slice(0, coords.length).forEach((agent, i) => {
+    const [x, y] = coords[i];
+    objects.push([x, y, station(x, y, agent)]);
+  });
+  if (!planning) {
+    let x = 10.4,
+      y = 7.2;
+    objects.push([
+      x,
+      y,
+      box(
+        x + 0.6,
+        y + 0.36,
+        0.53,
+        0.45,
+        0,
+        0.8,
+        "#526679",
+        "#37495c",
+        "#273b4b",
+      ) +
+        box(x, y, 2.1, 1.14, 0.8, 0.18, "#728898", "#47596b", "#304354") +
+        box(
+          x + 0.55,
+          y + 0.21,
+          0.76,
+          0.54,
+          0.98,
+          0.11,
+          "#4da6ad",
+          "#3c7d87",
+          "#31515e",
+        ),
+    ]);
+  }
+  return (
+    '<svg class="room" viewBox="14 13 610 322" role="group" aria-label="Interactive isometric office">' +
+    room() +
+    objects
+      .sort((a, b) => a[0] + a[1] - b[0] - b[1])
+      .map((o) => o[2])
+      .join("") +
+    "</svg>"
+  );
+}
+
+const app = document.querySelector("#app"),
+  dialog = document.querySelector("#dialog"),
+  dc = document.querySelector("#dialogContent");
+
+const sections=[["Workspace",[["overview","Executive overview"],["office","Virtual office"],["agents","Agent directory"]]],["Operations",[["tasks","Task board"],["runs","Execution history"],["comm","Communications"]]]];
+const labels = Object.fromEntries(sections.flatMap((s) => s[1]));
+const descriptions = {
+  overview: "Explore a simulated AI team. Select an agent or follow a task.",
+  office: "Select a workstation or replay events to see how assignments change.",
+  agents: "Identities, assignments and execution history.",
+  org: "Configured leadership, temporary workers and planned roles.",
+  tasks: "Business work, ownership and supporting evidence.",
+  runs: "Technical executions and their reported usage.",
+  comm: "Delegation links and handoff receipts.",
+  memory: "Bounded retrieval evidence and its source.",
+  approval: "Operator decisions and approval coverage.",
+  portfolio: "Projects, milestones and business performance.",
+  finance: "Usage, costs and business accounts by source.",
+  health: "Local probe results and observer coverage.",
+  settings: "Operator session, data source and display preferences.",
+  game: "Resource prioritization for gaming sessions.",
+  stop: "System-wide execution controls.",
+};
+const eventIcons = {
+  run: ["bolt", "aqua"],
+  complete: ["check", "green"],
+  review: ["review", "violet"],
+  task: ["tasks", "amber"],
+  delegate: ["branch", "blue"],
+};
+
+let data={"agents":[{"id":"main","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-014","name":"JARVIS","role":"Chief of Staff","kind":"Configured","state":"Working","model":"GPT-6.2 Sol","permissions":null,"parentId":null},{"id":"worker-sentinel","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-015","name":"SENTINEL","role":"QA & Security","kind":"Temporary worker","state":"Reviewing","model":"GPT-6.2 Sol","permissions":null,"parentId":"main"},{"id":"worker-apollo","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":null,"name":"APOLLO","role":"Finance analyst","kind":"Temporary worker","state":"Idle","model":"GPT-6.2 Sol","permissions":null,"parentId":"main"},{"id":"atlas","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"ATLAS","role":"Chief Technology Officer"},{"id":"nova","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"NOVA","role":"Software Engineer"},{"id":"sentinel","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"SENTINEL","role":"QA & Security"},{"id":"forge","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"FORGE","role":"DevOps Engineer"},{"id":"oracle","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"ORACLE","role":"Research Director"},{"id":"apollo","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"APOLLO","role":"Chief Financial Officer"},{"id":"hermes","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"HERMES","role":"Marketing Director"},{"id":"muse","provenance":"Planned","source":"Organization brief","timestamp":"2026-12-10","runId":null,"taskId":null,"state":"Unknown","kind":"Planned","model":null,"parentId":null,"permissions":null,"name":"MUSE","role":"Content Director"}],"runs":[{"id":"RUN-031","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":"RUN-031","taskId":"MC-014","name":"RUN-031","owner":"main","state":"Working","input":1840,"output":260,"model":"GPT-6.2 Sol"},{"id":"RUN-032","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":"RUN-032","taskId":"MC-015","name":"RUN-032","owner":"worker-sentinel","state":"Reviewing","input":3560,"output":440,"model":"GPT-6.2 Sol"},{"id":"RUN-030","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":"RUN-030","taskId":null,"name":"RUN-030","owner":"worker-apollo","state":"Completed","input":5480,"output":1220,"model":"GPT-6.2 Sol"}],"tasks":[{"id":"MC-014","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-014","name":"Review portfolio milestones","owner":"main","status":"In review","deadline":"2026-12-11","depends":[],"evidence":null},{"id":"MC-015","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-015","name":"Validate the evidence index","owner":"worker-sentinel","status":"In progress","deadline":"2026-12-12","depends":[],"evidence":null},{"id":"MC-016","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-016","name":"Prepare operating budget","owner":"worker-apollo","status":"Queued","deadline":"2026-12-13","depends":["MC-014"],"evidence":null},{"id":"MC-013","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10","runId":null,"taskId":"MC-013","name":"Verify workspace inventory","owner":"main","status":"Completed","deadline":"2026-12-10","depends":[],"evidence":null}],"events":[{"id":"cycle","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10T14:42:00Z","runId":"RUN-032","taskId":"MC-015","name":"Review started","detail":"SENTINEL · evidence index","type":"review","agentId":"worker-sentinel","agentState":"Reviewing"},{"id":"cycle2","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10T14:39:00Z","runId":"RUN-031","taskId":"MC-014","name":"Run started","detail":"JARVIS · portfolio review","type":"run","agentId":"main","agentState":"Working"},{"id":"cycle3","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10T14:35:00Z","runId":"RUN-030","taskId":null,"name":"Worker completed","detail":"APOLLO · finance analysis","type":"complete","agentId":"worker-apollo","agentState":"Idle"},{"id":"cycle4","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10T14:31:00Z","runId":null,"taskId":"MC-016","name":"Task queued","detail":"Operating budget · finance","type":"task","agentId":null,"agentState":null},{"id":"cycle5","provenance":"Simulated","source":"Development fixture","timestamp":"2026-12-10T14:28:00Z","runId":"RUN-032","taskId":"MC-015","name":"Worker delegated","detail":"JARVIS to SENTINEL","type":"delegate","agentId":"worker-sentinel","agentState":"Collaborating"}]},mode="simulation",page="overview",floor="operations",motion=!matchMedia("(prefers-reduced-motion: reduce)").matches,filter="All",replayIndex=null;
+const $ = (s) => document.querySelector(s);
+const titleBrand = () =>
+  '<div class="brand">' +
+  logo +
+  "<div><strong>JARVIS</strong><small>MISSION CONTROL</small></div></div>";
+const button = (text, action, icon = "") =>
+  '<button class="btn" data-action="' +
+  action +
+  '">' +
+  (icon ? ico(icon, 15) : "") +
+  text +
+  "</button>";
+const sub = (text) => '<p class="muted">' + text + "</p>";
+
+function navigate(id) {
+  if (!labels[id]) id = "overview";
+  if (location.hash.slice(1) !== id) location.hash = id;
+  else {
+    page = id;
+    render();
+  }
+  document.body.classList.remove("nav-open");
+}
+
+function modeControl(){return '<span class="mode preview"><span class="dot"></span>Simulated data</span>'}
+function render() {
+  if (!data) return;
+  page = labels[location.hash.slice(1)] ? location.hash.slice(1) : "overview";
+  const nav = sections
+    .map(
+      ([name, items]) =>
+        '<div class="nav-group"><div class="nav-label">' +
+        name +
+        "</div>" +
+        items
+          .map(
+            ([id, label]) =>
+              '<a href="#' +
+              id +
+              '" class="nav-link ' +
+              (page === id ? "selected" : "") +
+              '" ' +
+              (page === id ? 'aria-current="page"' : "") +
+              ">" +
+              ico(id, 17) +
+              "<span>" +
+              label +
+              "</span>" +
+              (["game", "stop"].includes(id) ? ico("lock", 11) : "") +
+              "</a>",
+          )
+          .join("") +
+        "</div>",
+    )
+    .join("");
+  app.innerHTML =
+    '<div class="layout"><aside><div class="brand-wrap">' +
+    titleBrand() +
+    '</div><nav aria-label="Main navigation">' +
+    nav +
+
+'</nav><a class="operator" href="index.html#projects" style="text-decoration:none;color:inherit">&larr; Back to portfolio</a></aside>'+
+    '<button class="scrim" aria-label="Close navigation" data-action="menu"></button><div class="workspace"><header class="top"><div class="crumb"><button class="icon-btn mobile" data-action="menu" aria-label="Open navigation">' +
+    ico("menu") +
+    "</button>" +
+    ico("layers", 16) +
+    "<span>Workspace</span><i>/</i><b>" +
+    labels[page] +
+    '</b></div><div class="top-right"><span class="local">' +
+    ico("lock", 13) +
+    " Offline demo</span>" +
+    modeControl() +
+    '</div></header><main class="content"><div class="heading"><div><div class="eyebrow"><span class="short-line"></span> ' +
+    ({
+      overview: "COMMAND CENTER",
+      office: "HEADQUARTERS",
+      finance: "BUSINESS INTELLIGENCE",
+      portfolio: "BUSINESS INTELLIGENCE",
+    }[page] || "MISSION CONTROL") +
+    "</div><h1>" +
+    labels[page] +
+    "</h1>" +
+    sub(descriptions[page]) +
+    "</div>" +
+    (page === "overview"
+      ? '<button class="btn" data-nav="office">Explore office &rarr;</button>' : '') +
+    '</div><div id="view">' +
+    view() +
+    '</div></main><footer><span class="dot"></span> Offline demo <span>JARVIS MC / V1.0</span></footer></div></div>';
+  document.title = labels[page] + " · JARVIS";
+  setMotion();
+}
+function panel(head, body, extra = "", icon = "") {
+  return (
+    '<section class="panel"><div class="panel-head"><h2>' +
+    (icon ? ico(icon, 17) : "") +
+    head +
+    "</h2>" +
+    extra +
+    "</div>" +
+    body +
+    "</section>"
+  );
+}
+const agentName = (id) =>
+  data.agents.find((a) => a.id === id)?.name || id || "Unknown";
+const kv = (items) =>
+  "<dl>" +
+  items
+    .map(
+      ([k, v]) =>
+        "<div><dt>" +
+        esc(k) +
+        "</dt><dd>" +
+        esc(v ?? "Unknown") +
+        "</dd></div>",
+    )
+    .join("") +
+  "</dl>";
+const evidence = (r) =>
+  kv([
+    ["Record ID", r.id],
+    ["Source", r.source],
+    ["Provenance", r.provenance],
+    ["Source date / timestamp", r.timestamp],
+    ["Task ID", r.taskId],
+    ["Run ID", r.runId],
+    ...(r.eventId ? [["Gateway event ID",r.eventId],["Gateway sequence",r.sequence]] : []),
+    ...(r.sessionId ? [["Session ID",r.sessionId]] : []),
+  ]);
+const empty = (title, detail) =>
+  '<div class="empty">' +
+  mark("layers", "gray") +
+  "<div><h3>" +
+  title +
+  "</h3>" +
+  sub(detail) +
+  "</div></div>";
+function miniGraph(index) {
+  if (mode !== "simulation") return "";
+  const vals = [
+    [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    [4, 6, 3, 9, 5, 13, 11, 7, 16, 10, 14, 17, 8, 10],
+    [6, 6, 9, 9, 9, 13, 13, 13, 12, 16, 16, 16, 19, 19],
+    [3, 6, 4, 9, 6, 9, 13, 10, 14, 12, 18, 13, 17, 20],
+  ][index];
+  return (
+    '<svg class="mini" viewBox="0 0 70 23" aria-hidden="true">' +
+    vals
+      .map(
+        (v, i) =>
+          '<rect x="' +
+          i * 5 +
+          '" y="' +
+          (23 - v) +
+          '" width="3" height="' +
+          v +
+          '" rx="1" fill="currentColor" opacity="' +
+          (0.35 + i * 0.045) +
+          '"/>',
+      )
+      .join("") +
+    "</svg>"
+  );
+}
+function stats() {
+  const sim = mode === "simulation",
+    agents = data.agents.filter((a) => a.kind === "Configured"),
+    workers = data.agents.filter((a) => a.kind === "Temporary worker");
+  const tokens = data.runs
+    .filter((r) => Number.isFinite(r.input) && Number.isFinite(r.output))
+    .reduce((n, r) => n + r.input + r.output, 0);
+  const cards = [
+    [
+      "agents",
+      "Configured agents",
+      agents.length,
+      workers.length + " temporary workers",
+      "aqua",
+      "agents",
+    ],
+    [
+      "pulse",
+      "Active runs",
+      sim ? data.runs.filter((r) => r.state !== "Completed").length :
+        data.gateway.paired && data.sessions?.length && data.sessions.every(s=>Array.isArray(s.active)) ? new Set(data.sessions.flatMap(s=>s.active)).size : "—",
+      sim ? "Across the preview office" : data.gateway.paired ? "Exact IDs in visible sessions" : "Runtime unavailable",
+      "violet",
+      "runs",
+    ],
+    [
+      "tasks",
+      "Pending tasks",
+      (sim || data.tasks.length) &&
+      data.tasks.every((t) => t.status !== "Unknown")
+        ? data.tasks.filter((t) => t.status !== "Completed").length
+        : "—",
+      sim
+        ? "1 completed task"
+        : data.tasks.length
+          ? data.tasks.filter((t) => t.status === "Completed").length +
+            " completed in snapshot"
+          : "Task source unavailable",
+      "amber",
+      "tasks",
+    ],
+    [
+      "token",
+      sim ? "Model tokens" : "Reported tokens",
+      fmt(tokens),
+      sim ? "Input + output tokens" : "Reported execution receipts",
+      "blue",
+      "runs",
+    ],
+  ];
+  return (
+    '<div class="stats">' +
+    cards
+      .map(
+        ([ic, name, value, note, color, target], i) =>
+          '<button class="stat ' +
+          color +
+          '" data-nav="' +
+          target +
+          '"><div>' +
+          mark(ic, color) +
+          "<span>" +
+          name +
+          '</span></div><div class="stat-val"><strong>' +
+          value +
+          "</strong>" +
+          miniGraph(i) +
+          "</div><small>" +
+          esc(note) +
+          "</small></button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function projectedOffice() {
+  if (replayIndex === null || mode !== "simulation" || floor === "planning")
+    return data.agents;
+  const ordered = [...data.events].reverse().slice(0, replayIndex + 1),
+    states = new Map();
+  for (const evt of ordered)
+    if (evt.agentId && evt.agentState) states.set(evt.agentId, evt.agentState);
+  return data.agents.map((a) => ({
+    ...a,
+    state: states.get(a.id) || "Unknown",
+  }));
+}
+function replayControls() {
+  if (mode !== "simulation" || floor === "planning") return "";
+  const ordered = [...data.events].reverse(),
+    ev = replayIndex === null ? null : ordered[replayIndex];
+  return (
+    '<div class="replay"><span>' +
+    ico("clock", 14) +
+    " " +
+    (ev
+      ? esc(ev.timestamp.slice(11, 16) + " UTC · " + ev.name)
+      : "Simulated event history") +
+    "</span><div>" +
+    (ev ? button("Latest", "latest") : "") +
+    button(
+      ev && replayIndex < ordered.length - 1 ? "Next event" : "Replay events",
+      "replay",
+      "runs",
+    ) +
+    "</div></div>"
+  );
+}
+function officeCard(full = false) {
+  const planning = floor === "planning",
+    sim = mode === "simulation";
+  const caption = planning ? "Planning floor" : "Operations floor";
+  return panel(
+    "Virtual office",
+    '<div class="scene-wrap"><div class="scene-meta"><span class="dot"></span>' +
+      caption +
+      '</div><span class="scene-code">HQ / ' +
+      (planning ? "02" : "01") +
+      "</span>" +
+      officeScene(full ? projectedOffice() : data.agents, planning) +
+      '<div class="axis">⌖ &nbsp; ISO</div><button class="scene-pause" data-action="motion" aria-label="' +
+      (motion ? "Pause" : "Enable") +
+      ' office animation">' +
+      ico(motion ? "pause" : "runs", 14) +
+      '</button></div><div class="office-foot"><div class="legend"><span><i class="aqua"></i>Working</span><span><i class="violet"></i>Reviewing</span><span><i class="gray"></i>' +
+      (sim ? "Idle" : "Unknown") +
+      '</span></div><span class="source-label">' +
+      (sim ? "Simulated" : data.gateway.coverage?.roster && data.gateway.paired ? "Gateway snapshot" : "Handoff snapshot") +
+      "</span></div>" +
+      (full ? replayControls() : ""),
+    full
+      ? '<select id="floor" aria-label="Office floor"><option value="operations" ' +
+          (!planning ? "selected" : "") +
+          '>Operations floor</option><option value="planning" ' +
+          (planning ? "selected" : "") +
+          ">Planning floor</option></select>"
+      : '<button class="icon-btn" data-nav="office" aria-label="Expand virtual office">' +
+          ico("expand", 16) +
+          "</button>",
+    "office",
+  );
+}
+function activity(all = false) {
+  const rows = all ? data.events : data.events.slice(0, 4);
+  return panel(
+    "Activity stream",
+    '<div class="timeline">' +
+      rows
+        .map((e) => {
+          const [ic, color] = eventIcons[e.type] || ["layers", "gray"];
+          return (
+            '<button class="event" data-record="events" data-id="' +
+            e.id +
+            '">' +
+            mark(ic, color) +
+            "<span><strong>" +
+            esc(e.name) +
+            "</strong><small>" +
+            esc(e.detail) +
+            "</small></span><time>" +
+            esc(
+              e.timestamp.includes("T")
+                ? e.timestamp.slice(11, 16)
+                : e.timestamp.slice(5),
+            ) +
+            "</time></button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      (!all
+        ? '<button class="panel-link" data-action="activity">View all activity ' +
+          ico("chevron", 13) +
+          "</button>"
+        : ""),
+    '<span class="micro">' +
+      (mode === "simulation" ? "SIMULATED · UTC" : data.events.some(e=>e.provenance==="Observed") ? "RECORDS · UTC" : "HANDOFF") +
+      "</span>",
+    "pulse",
+  );
+}
+function taskList(short = false) {
+  const list = data.tasks.filter(
+    (t) => short || filter === "All" || t.status === filter,
+  );
+  const header = short
+    ? '<button class="text-btn" data-nav="tasks">View board ' +
+      ico("chevron", 13) +
+      "</button>"
+    : '<select id="filter" aria-label="Filter tasks">' +
+      [
+        "All",
+        "Queued",
+        "In progress",
+        "In review",
+        "Completed",
+        "Blocked",
+        "Unknown",
+      ]
+        .map(
+          (v) =>
+            "<option " +
+            (v === filter ? "selected" : "") +
+            ">" +
+            v +
+            "</option>",
+        )
+        .join("") +
+      "</select>";
+  return panel(
+    short ? "Task queue" : "Business tasks",
+    list.length
+      ? '<div class="tablewrap"><table><thead><tr><th>Task</th><th>Owner</th><th>Status</th>' +
+          (!short ? "<th>Deadline</th>" : "") +
+          "</tr></thead><tbody>" +
+          list
+            .slice(0, short ? 3 : 100)
+            .map(
+              (t) =>
+                '<tr><td><button class="row-btn" data-record="tasks" data-id="' +
+                t.id +
+                '"><small>' +
+                t.id +
+                "</small>" +
+                esc(t.name) +
+                "</button></td><td>" +
+                esc(agentName(t.owner)) +
+                "</td><td>" +
+                tag(t.status) +
+                "</td>" +
+                (!short ? "<td>" + esc(t.deadline) + "</td>" : "") +
+                "</tr>",
+            )
+            .join("") +
+          "</tbody></table></div>"
+      : empty(
+          data.tasks.length ? "No matching tasks" : "Task records unavailable",
+          data.tasks.length
+            ? "Choose another status filter."
+            : "No approved task projection has been imported for this view.",
+        ),
+    header,
+    "tasks",
+  );
+}
+function shortRoster() {
+  return panel(
+    "Agent roster",
+    '<div class="roster-mini">' +
+      data.agents
+        .filter((a) => a.kind !== "Planned")
+        .map(
+          (a, i) =>
+            '<button data-agent="' +
+            a.id +
+            '">' +
+            mark("agents", ["aqua", "violet", "amber"][i % 3]) +
+            "<span><b>" +
+            a.name +
+            "</b><small>" +
+            a.kind +
+            "</small></span>" +
+            tag(a.state) +
+            "</button>",
+        )
+        .join("") +
+      "</div>",
+    '<button class="icon-btn" data-nav="agents" aria-label="Open agent directory">' +
+      ico("chevron", 15) +
+      "</button>",
+    "agents",
+  );
+}
+function agentGrid(rows) {
+  return (
+    '<div class="agent-grid">' +
+    rows
+      .map(
+        (a, i) =>
+          '<button class="agent-card" data-agent="' +
+          a.id +
+          '"><div>' +
+          mark(
+            "agents",
+            a.kind === "Planned" ? "gray" : ["aqua", "violet", "amber"][i % 3],
+          ) +
+          tag(a.state) +
+          "</div><h3>" +
+          esc(a.name) +
+          "</h3>" +
+          sub(esc(a.role)) +
+          "<small>" +
+          esc(a.kind) +
+          " · " +
+          esc(a.provenance) +
+          "</small></button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function provenanceHint() {
+  return (
+    '<div class="notice">' +
+    ico("layers", 16) +
+    "<span>" +
+    (mode === "simulation"
+      ? "Simulated workspace. Activity and usage are development fixtures."
+      : data.gateway.paired ? "Read-only Gateway snapshot · "+esc(data.gateway.sampledAt)+". Source and timestamp are available on each record."
+      : (data.gateway.status || "Unpaired")+". Current runtime activity is unknown. Historical records retain their source dates.") +
+    "</span></div>"
+  );
+}
+function rowsList(kind, rows, subline) {
+  return rows
+    .map(
+      (r) =>
+        '<button class="list-row" data-record="' +
+        kind +
+        '" data-id="' +
+        r.id +
+        '">' +
+        mark(kind === "runs" ? "runs" : "file", "blue") +
+        "<span><b>" +
+        esc(r.name) +
+        "</b><small>" +
+        esc(subline(r)) +
+        "</small></span>" +
+        tag(r.state || r.provenance) +
+        "</button>",
+    )
+    .join("");
+}
+function view() {
+  switch (page) {
+    case "overview":
+      return (
+        (mode === "observer" ? provenanceHint() : "") +
+        stats() +
+        '<div class="dashboard-grid"><div>' +
+        officeCard() +
+        "</div><div>" +
+        activity() +
+        '</div></div><div class="dashboard-grid bottom"><div>' +
+        taskList(true) +
+        "</div><div>" +
+        shortRoster() +
+
+"</div></div>");
+    case "office":
+      return (
+        officeCard(true) +
+        '<h2 class="subhead">Workstations</h2>' +
+        agentGrid(
+          projectedOffice().filter(
+            (a) => (a.kind === "Planned") === (floor === "planning"),
+          ),
+        )
+      );
+    case "agents":
+    case "org":
+      return (
+        provenanceHint() +
+        ["Configured", "Temporary worker", "Planned"]
+          .map(
+            (kind) =>
+              '<h2 class="subhead">' +
+              {
+                Configured: "Configured agents",
+                "Temporary worker": "Temporary workers",
+                Planned: "Planned specialists",
+              }[kind] +
+              "</h2>" +
+              agentGrid(data.agents.filter((a) => a.kind === kind)),
+          )
+          .join("")
+      );
+    case "tasks":
+      return taskList();
+    case "runs":
+      return (
+        provenanceHint() +
+        panel(
+          "Execution records",
+          rowsList("runs", data.runs, (r) => r.id),
+          "",
+          "runs",
+        )
+      );
+    case "comm": {
+      if (mode==="observer" && data.gateway.paired && data.gateway.coverage?.sessions) {
+        const edges=data.sessions.filter(s=>s.parentRef||s.parentSessionId);
+        return panel("Session relationships",edges.length ? edges.map(s=>{
+          const parents=data.sessions.filter(p=>s.parentSessionId?p.sessionId===s.parentSessionId:p.keyRef===s.parentRef);
+          const parent=parents.length===1?parents[0]:null;
+          return '<div class="pad">'+kv([["Child session",s.sessionId||s.keyRef],["Parent session",s.parentSessionId||s.parentRef],["Child agent",s.owner],["Parent agent",parent?.owner],["Source",s.source],["Observed",s.timestamp]])+'</div>';
+        }).join("") : empty("No parent links in this snapshot","Only explicit session relationships appear here."));
+      }
+      const links = data.agents.filter((a) => a.parentId);
+      return panel(
+        "Delegation records",
+        links.length
+          ? links
+              .map(
+                (a) =>
+                  '<button class="list-row" data-agent="' +
+                  a.id +
+                  '">' +
+                  mark("branch", "violet") +
+                  "<span><b>" +
+                  esc(agentName(a.parentId)) +
+                  " → " +
+                  esc(a.name) +
+                  "</b><small>" +
+                  esc(a.taskId || "No linked task") +
+                  " · simulated delegation</small></span>" +
+                  tag(a.state) +
+                  "</button>",
+              )
+              .join("")
+          : empty(
+              "Communication unavailable",
+              "The handoff reports a parent link. Exact endpoint IDs and message receipts were unavailable.",
+            ),
+      );
+    }
+
+}}
+function details(kind, id) {
+  const records =
+    kind === "agents" && page === "office" ? projectedOffice() : data?.[kind];
+  const r = records?.find((row) => row.id === id);
+  if (!r) return;
+  let content = "",
+    desc = r.role || r.detail || r.id;
+  if (kind === "agents") {
+    const runs = data.runs.filter((x) => x.owner === id);
+    content =
+      kv([
+        ["Classification", r.kind],
+        ["Runtime state", r.state],
+        ["Configured model", r.model],
+        ["Current task", r.taskId],
+        ["Parent identity", r.parentId ? agentName(r.parentId) : null],
+        ["Relevant permissions", r.permissions],
+      ]) +
+      "<h3>Execution history</h3>" +
+      (runs.length
+        ? rowsList(
+            "runs",
+            runs,
+            (x) => fmt(x.input) + " input · " + fmt(x.output) + " output",
+          )
+        : sub("No attributed execution records available."));
+  }
+  if (kind === "tasks") {
+    let runs = data.runs.filter((x) => x.taskId === id);
+    content =
+      kv([
+        ["Owner", agentName(r.owner)],
+        ["Status", r.status],
+        ["Deadline", r.deadline],
+        [
+          "Dependencies",
+          r.depends ? r.depends.join(", ") || "None recorded" : null,
+        ],
+        ["Evidence", r.evidence],
+      ]) +
+      "<h3>Linked executions</h3>" +
+      (runs.length
+        ? rowsList("runs", runs, (x) => x.state)
+        : sub("No linked executions."));
+  }
+  if (kind === "runs")
+    content = kv([
+      ["Status", r.state],
+      ["Owner", r.owner ? agentName(r.owner) : null],
+      ["Model", r.model],
+      ["Input tokens", r.input],
+      ["Output tokens", r.output],
+      ...(r.receiptSource ? [["Token and task receipt",r.receiptSource],["Receipt timestamp",r.receiptTimestamp]] : []),
+    ]);
+  if (kind === "projects")
+    content = kv([
+      ["Milestone", r.milestone],
+      ["KPI", r.kpi],
+      ["Revenue", r.revenue],
+      ["Expenses", r.expense],
+    ]);
+  if (kind === "jobs")
+    content = kv([
+      ["Schedule", r.schedule],
+      ["Next occurrence reported in handoff", r.reportedNext],
+      ["Ownership", "OpenClaw memory-core declaration"],
+    ]);
+  modal(
+    esc(r.name),
+    esc(desc),
+    tag(r.provenance) + content + "<h3>Record provenance</h3>" + evidence(r),
+  );
+}
+function modal(name, desc, body) {
+  dc.innerHTML =
+    '<header><div class="eyebrow">MISSION CONTROL</div><button class="icon-btn" data-action="close" aria-label="Close details">' +
+    ico("close") +
+    '</button></header><h2 id="detail-title">' +
+    name +
+    "</h2>" +
+    sub(desc) +
+    body;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function setMotion() {
+  document.body.classList.toggle("paused", !motion || document.hidden);
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest(
+    "[data-action],[data-nav],[data-agent],[data-record]",
+  );
+  if (!t) return;
+  if (t.dataset.agent) return details("agents", t.dataset.agent);
+  if (t.dataset.record) return details(t.dataset.record, t.dataset.id);
+  if (t.dataset.nav) return navigate(t.dataset.nav);
+  switch (t.dataset.action) {
+    case "replay":
+      replayIndex =
+        replayIndex === null || replayIndex === data.events.length - 1
+          ? 0
+          : replayIndex + 1;
+      render();
+      break;
+    case "latest":
+      replayIndex = null;
+      render();
+      break;
+
+    case "menu":
+      document.body.classList.toggle("nav-open");
+      break;
+    case "close":
+      dialog.close();
+      break;
+    case "activity":
+      modal(
+        "Activity stream",
+        "Select a record to inspect its provenance.",
+        activity(true),
+      );
+      break;
+    case "motion":
+      motion = !motion;
+
+render();break;}});
+document.addEventListener("keydown", (e) => {
+  if (["Enter", " "].includes(e.key) && e.target.matches("g[data-agent]")) {
+    e.preventDefault();
+    details("agents", e.target.dataset.agent);
+  }
+});
+document.addEventListener("change", (e) => {
+
+  if (e.target.id === "floor") {
+    floor = e.target.value;
+    render();
+  }
+  if (e.target.id === "filter") {
+    filter = e.target.value;
+    render();
+  }
+});
+window.addEventListener("hashchange", () => {
+  filter = "All";
+  floor = "operations";
+  replayIndex = null;
+  dialog.close();
+  document.body.classList.remove("nav-open");
+  render();
+  window.scrollTo(0, 0);
+});
+
+document.addEventListener("visibilitychange",setMotion);render();
+</script>
+  </body>
+</html>

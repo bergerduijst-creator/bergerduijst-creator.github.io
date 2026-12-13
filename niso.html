@@ -1,0 +1,2292 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NISO 1.0 demo</title>
+<!-- NISO 1.0 Design Lab: first run opens in Guided, then Dashboard → Focus → Complete → History → next session from confirmed sets,
+     signed in as a synthetic demo athlete, against a synthetic adapter of the training v1 contract (Backend 8344caf, ab24e19).
+     Demo 3: workouts, History, XP, pending attempts (Mobile resume.js) and the simulated server are kept in localStorage per demo user, so closing the browser loses nothing.
+     Single self-contained file built from f71e3b7 (design-lab/niso-10). Opens as file://, loads nothing. Synthetic data, no network, no account. -->
+<style>
+/* design-lab/premium-experience-055/shared/tokens.css @ f71e3b7 */
+/* NISO Titanium 2.0 tokens, copied unchanged from src/app/globals.css at 21a0d3f.
+   Lab additions (spacing, radius, type, motion) are new names only and never override --ti-*. */
+:root {
+  color-scheme: light;
+  --ti-bg: #e6e7e9;
+  --ti-bg-1: #eceef0;
+  --ti-bg-2: #e2e4e7;
+  --ti-brush: rgba(255, 255, 255, 0.18);
+  --ti-surface: #fbfbfc;
+  --ti-surface-2: #f3f4f5;
+  --ti-line: rgba(13, 15, 18, 0.12);
+  --ti-muted: #6f757e;
+  --ti-text: #0d0f12;
+  --ti-text-2: #4b5058;
+  --ti-accent: #ff5b1f;
+  --ti-accent-ink: #0d0f12;
+  --ti-accent-text: #c23d0c;
+  --ti-inverse: #0d0f12;
+  --ti-inverse-ink: #ffffff;
+  --ti-inverse-grad: linear-gradient(145deg, #2b2f36, #0d0f12);
+  --ti-danger: #c2321b;
+  --ti-success: #1a8f4c;
+  --ti-highlight: rgba(255, 255, 255, 0.9);
+  --ti-shadow: rgba(13, 15, 18, 0.35);
+  --ti-dock: rgba(250, 250, 251, 0.82);
+  --ti-scrim: rgba(13, 15, 18, 0.32);
+  --ti-metal: conic-gradient(from 210deg, #f8f8f9, #b9bcc1, #f2f3f4, #9ea2a8, #f8f8f9);
+  --ti-tick: #b5b9bf;
+  --ti-inverse-accent: #ff5b1f;
+  --ti-success-text: #157a40;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ti-bg: #121316;
+  --ti-bg-1: #17191d;
+  --ti-bg-2: #0e0f12;
+  --ti-brush: rgba(255, 255, 255, 0.022);
+  --ti-surface: #202227;
+  --ti-surface-2: #1a1c20;
+  --ti-line: rgba(255, 255, 255, 0.1);
+  --ti-muted: #8a9099;
+  --ti-text: #eceef1;
+  --ti-text-2: #a9aeb6;
+  --ti-accent: #ff6a2b;
+  --ti-accent-ink: #0d0f12;
+  --ti-accent-text: #ff8a5c;
+  --ti-inverse: #e9eaec;
+  --ti-inverse-ink: #0d0f12;
+  --ti-inverse-grad: linear-gradient(145deg, #f4f5f6, #b7bbc1);
+  --ti-danger: #ff6b57;
+  --ti-success: #3ccf7f;
+  --ti-highlight: rgba(255, 255, 255, 0.06);
+  --ti-shadow: rgba(0, 0, 0, 0.7);
+  --ti-dock: rgba(30, 32, 36, 0.82);
+  --ti-scrim: rgba(0, 0, 0, 0.6);
+  --ti-metal: conic-gradient(from 210deg, #5c6068, #2a2d32, #6a6e75, #24272b, #5c6068);
+  --ti-tick: #3a3e45;
+  --ti-inverse-accent: #b5390b;
+  --ti-success-text: #3ccf7f;
+}
+
+/* Lab scale. Shared with the CTO modules (.gp-*, .ei-*). */
+:root {
+  /* The app loads Inter Tight and IBM Plex Mono through next/font. The lab uses no external
+     resources, so it names them first and falls back to system fonts when they are not installed. */
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 34px;
+
+  --tap: 44px; /* minimum tap target */
+  --tap-primary: 64px; /* primary action */
+
+  --lean: 0.3875; /* forward lean of the N's stems (brand geometry) */
+  --motion-fast: 140ms;
+  --motion: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-motion="reduce"] {
+  --motion-fast: 0ms;
+  --motion: 0ms;
+}
+
+</style>
+<style>
+/* design-lab/niso-10/app.css @ f71e3b7 */
+/* NISO 1.0 core flow. Base: the Titanium Apex journey styles (Design Lab 0.5.5), Titanium tokens only, light and dark.
+   Apex language: dark stages, leaning orange marks (skewX -21.2deg = the N's lean), segmented progress.
+   NISO 1.0 additions (nx-*) are at the end. Every animation is off with :root[data-motion="reduce"]. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font-sans); color: var(--ti-text); min-height: 100dvh; font-variant-numeric: tabular-nums;
+  background: radial-gradient(ellipse at 30% 0%, var(--ti-highlight), transparent 60%), repeating-linear-gradient(104deg, var(--ti-brush) 0 1px, transparent 1px 4px), var(--ti-bg); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--ti-accent-text); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { flex: none; }
+
+/* ---------- Page and device ---------- */
+.jx { width: min(1000px, 96vw); margin: auto; min-height: 100dvh; display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: clamp(20px, 5vw, 64px); align-items: center; padding: 24px 8px; }
+.jx-side { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.jx-logo { color: var(--ti-text); }
+.jx-side h1 { margin: 6px 0 0; font-size: clamp(32px, 4vw, 46px); line-height: .95; letter-spacing: -.06em; font-weight: 650; }
+.jx-side h1 i { display: block; font-weight: 350; }
+.jx-note, .jx-small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ti-text-2); }
+.jx-small { font-size: 12px; color: var(--ti-muted); }
+.jx-seg { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: var(--ti-surface-2); border: 1px solid var(--ti-line); }
+.jx-seg button { flex: 1; min-height: 40px; border-radius: 11px; font-weight: 600; font-size: 13px; color: var(--ti-text-2); }
+.jx-seg [aria-pressed=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); }
+.jx-reset { justify-self: start; min-height: 44px; font-weight: 700; font-size: 14px; }
+.jx-phone { justify-self: center; width: min(400px, 100%); padding: 6px; border-radius: 46px; background: var(--ti-metal); box-shadow: inset 0 1px 0 var(--ti-highlight), 0 26px 48px -22px var(--ti-shadow); }
+.jx-app { position: relative; height: min(820px, calc(100dvh - 60px)); min-height: 620px; overflow-y: auto; overflow-x: hidden; border-radius: 40px; background: var(--ti-bg); scrollbar-width: none; }
+.jx-screen { position: relative; min-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 20px 18px 18px; min-width: 0; }
+.jx-screen > * { min-width: 0; }
+.jx-grow { flex: 1; } .jx-grow1 { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* ---------- Type and marks ---------- */
+.jx-head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.jx-head .jx-back { order: -1; }
+.jx-tag { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-text-2); min-width: 0; }
+.jx-tag::before { content: ""; flex: none; width: 16px; height: 8px; transform: skewX(-21.2deg); background: repeating-linear-gradient(90deg, var(--ti-accent) 0 4px, transparent 4px 6px); }
+.jx-tag--inv { color: inherit; opacity: .85; }
+.jx-dots { display: flex; gap: 4px; margin-left: auto; }
+.jx-dots i { width: 12px; height: 5px; border-radius: 1px; background: var(--ti-line); transform: skewX(-21.2deg); transition: width var(--motion) var(--ease), background-color var(--motion); }
+.jx-dots i.past { background: color-mix(in srgb, var(--ti-accent) 45%, var(--ti-line)); }
+.jx-dots i.on { width: 22px; background: var(--ti-accent); }
+.jx-meter { height: 3px; border-radius: 3px; background: var(--ti-line); overflow: hidden; margin-top: -6px; }
+.jx-meter i { display: block; height: 100%; background: var(--ti-accent); transition: width var(--motion) var(--ease); }
+.jx-h2 { margin: 0; font-size: clamp(25px, 7.6vw, 31px); line-height: 1.05; letter-spacing: -.04em; font-weight: 600; text-wrap: balance; }
+.jx-h2:focus, .jc-h:focus { outline: none; }
+.jx-h3 { font-size: 18px; font-weight: 650; }
+.jx-p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ti-text-2); }
+.jx-label { margin: 0; font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); }
+.jx-coach { margin: 0; padding-left: 12px; border-left: 3px solid var(--ti-accent); font-size: 14px; line-height: 1.45; color: var(--ti-text-2); min-height: 40px; }
+
+/* ---------- Buttons ---------- */
+.jx-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 0 22px; border-radius: 20px; font-size: 18px; font-weight: 700; color: var(--ti-accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ti-accent) 86%, #fff), var(--ti-accent) 62%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.12), 0 14px 26px -16px var(--ti-accent); transition: transform var(--motion-fast) var(--ease); }
+.jx-cta:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.jx-cta:disabled { background: var(--ti-surface-2); color: var(--ti-muted); box-shadow: none; }
+.jx-ghost { min-height: 48px; padding: 0 16px; border-radius: 16px; font-weight: 650; font-size: 15px; background: var(--ti-surface); border: 1px solid var(--ti-line); box-shadow: inset 0 1px 0 var(--ti-highlight); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.jx-ghost:disabled { opacity: .5; }
+.jx-link { min-height: 44px; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--ti-accent-text); }
+.jx-round, .jx-back, .jx-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--ti-surface-2); color: var(--ti-text); }
+.jx-round:active, .jx-back:active, .jx-icon:active, .jx-ghost:active { transform: scale(.96); }
+.jx-actions { display: grid; gap: 8px; }
+
+/* ---------- Guided ---------- */
+.jx-hero { display: grid; gap: 10px; padding: 22px; min-height: 200px; align-content: end; border-radius: 24px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); position: relative; overflow: hidden; }
+.jx-hero::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(104deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px); pointer-events: none; }
+.jx-hero::after { content: ""; position: absolute; right: -28px; top: -20px; bottom: -20px; width: 90px; background: var(--ti-inverse-accent); transform: skewX(-21.2deg); }
+.jx-hero > * { position: relative; z-index: 1; }
+.jx-hero b { font-size: 46px; line-height: .95; letter-spacing: -.055em; font-weight: 650; }
+.jx-hero span:last-child { font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.jx-opts { display: grid; gap: 8px; }
+.jx-choice { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 16px; border-radius: 16px; background: var(--ti-surface); border: 1.5px solid var(--ti-line); font-weight: 600; font-size: 16px; text-align: left; transition: border-color var(--motion-fast), background-color var(--motion-fast); }
+.jx-choice i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ti-muted); flex: none; }
+.jx-choice[aria-checked=true] { border-color: var(--ti-accent-text); background: color-mix(in srgb, var(--ti-accent) 9%, var(--ti-surface)); }
+.jx-choice[aria-checked=true] i { background: var(--ti-accent); border: 5px solid var(--ti-surface); box-shadow: 0 0 0 1.5px var(--ti-accent-text); }
+.jx-opts--time { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.jx-pill { display: grid; place-items: center; min-height: 56px; border-radius: 14px; background: var(--ti-surface); border: 1.5px solid var(--ti-line); font-size: 18px; font-weight: 650; line-height: 1; }
+.jx-pill small { font-size: 11px; font-weight: 500; color: var(--ti-muted); }
+.jx-pill[aria-checked=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); border-color: transparent; box-shadow: inset 0 -3px var(--ti-accent); }
+.jx-pill[aria-checked=true] small { color: inherit; opacity: .75; }
+.jx-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.jx-week button { min-height: 44px; border-radius: 12px; background: var(--ti-surface-2); font-weight: 650; font-size: 14px; color: var(--ti-muted); }
+.jx-week [aria-pressed=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); box-shadow: inset 0 -3px var(--ti-accent); }
+.jx-row .jx-step { max-width: 170px; }
+.jx-sum { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.jx-sum button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; text-align: left; padding: 12px 16px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.jx-sum small { grid-column: 1; font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); }
+.jx-sum b { grid-column: 1; font-size: 17px; font-weight: 650; }
+.jx-sum span { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 13px; font-weight: 650; color: var(--ti-accent-text); }
+
+/* ---------- Steppers ---------- */
+.jx-step { min-width: 0; display: grid; gap: 4px; padding: 8px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); box-shadow: inset 0 1px 0 var(--ti-highlight); }
+.jx-step-l { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); text-align: center; }
+.jx-step-r { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
+.jx-step-r button { height: 44px; border-radius: 12px; background: var(--ti-surface-2); font-size: 22px; line-height: 1; }
+.jx-step-r button:active { transform: scale(.94); background: color-mix(in srgb, var(--ti-accent) 14%, var(--ti-surface-2)); }
+.jx-step-r input { width: 100%; min-width: 0; border: 0; background: transparent; text-align: center; font-size: 24px; font-weight: 650; letter-spacing: -.03em; padding: 0; -moz-appearance: textfield; }
+.jx-step-r input::-webkit-inner-spin-button, .jx-step-r input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.jx-step-r input::placeholder { font-size: 15px; font-weight: 500; color: var(--ti-muted); }
+.jx-step--bw { align-content: center; justify-items: center; }
+.jx-step--bw b { min-height: 44px; display: grid; place-items: center; font-size: 15px; }
+
+/* ---------- Recommend ---------- */
+.jr-answers { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; }
+.jr-answers button { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--ti-surface); border: 1px solid var(--ti-line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.jr-answers button::after { content: " ↻"; color: var(--ti-muted); }
+.jr-answers button.is-changed { border-color: var(--ti-accent); animation: jx-pop 420ms var(--ease); }
+@keyframes jx-pop { 40% { transform: scale(1.06); } }
+.jr-rail-wrap { margin: 0 -18px; }
+/* Native finger swipe: one session per page, snapping. */
+.jr-rail { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.jr-card { flex: 0 0 100%; scroll-snap-align: center; padding: 4px 18px 10px; min-width: 0; }
+.jr-card-in { display: grid; gap: 6px; min-height: 216px; padding: 18px; border-radius: 24px; background: var(--ti-surface); border: 1.5px solid var(--ti-line); box-shadow: inset 0 1px 0 var(--ti-highlight), 0 16px 30px -24px var(--ti-shadow); position: relative; overflow: hidden; }
+.jr-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 650; color: var(--ti-text-2); }
+.jr-badge { font: 600 10px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-muted); }
+.jr-name { font-size: 30px; line-height: 1.02; letter-spacing: -.045em; font-weight: 650; }
+.jr-line { font-size: 13px; line-height: 1.4; color: var(--ti-text-2); }
+.jr-why { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: auto; }
+.jr-why span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--ti-surface-2); color: var(--ti-text-2); }
+.jr-why i { font-style: normal; }
+.jr-why .ok i { color: var(--ti-success-text); }
+.jr-why .no { color: var(--ti-muted); }
+.jr-card--mine .jr-card-in { background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); border-color: transparent; }
+.jr-card--mine .jr-card-in::after { content: ""; position: absolute; right: -22px; top: -14px; bottom: -14px; width: 52px; background: var(--ti-inverse-accent); transform: skewX(-21.2deg); }
+.jr-card--mine .jr-card-in > * { position: relative; z-index: 1; padding-right: 34px; }
+.jr-card--mine .jr-top, .jr-card--mine .jr-badge, .jr-card--mine .jr-line { color: inherit; opacity: .82; }
+.jr-card--mine .jr-why span { background: color-mix(in srgb, var(--ti-inverse-ink) 12%, transparent); color: inherit; }
+.jr-card--mine .jr-why .ok i { color: inherit; }
+.jr-card.is-picked .jr-card-in { box-shadow: 0 0 0 2px var(--ti-accent), 0 18px 32px -22px var(--ti-shadow); }
+.jr-card.is-off .jr-card-in { background: var(--ti-surface-2); }
+.jr-card.is-off .jr-name { color: var(--ti-text-2); }
+.jr-adapt { justify-self: start; min-height: 44px; padding: 0 14px; border-radius: 14px; font-weight: 650; font-size: 14px; color: var(--ti-accent-ink); background: var(--ti-accent); }
+.jr-nav, .jf-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -4px; }
+.jr-dots { display: flex; gap: 5px; }
+.jr-dots i { width: 10px; height: 5px; border-radius: 1px; background: var(--ti-line); transform: skewX(-21.2deg); transition: width var(--motion) var(--ease), background-color var(--motion); }
+.jr-dots i.done { background: color-mix(in srgb, var(--ti-success) 55%, var(--ti-line)); }
+.jr-dots i.on { width: 22px; background: var(--ti-accent); }
+
+/* ---------- Edit ---------- */
+.je-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.je-item { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.je-head { display: flex; align-items: center; gap: 8px; }
+.je-head b { flex: 1; min-width: 0; font-size: 16px; font-weight: 650; }
+.je-head small { font-size: 12px; color: var(--ti-muted); }
+.je-head .jx-icon { width: 40px; height: 40px; background: transparent; color: var(--ti-muted); }
+.je-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.je-grid .jx-step { padding: 6px 4px; background: var(--ti-surface-2); }
+.je-grid .jx-step-r { grid-template-columns: 30px minmax(0, 1fr) 30px; }
+.je-grid .jx-step-r button { height: 36px; border-radius: 10px; font-size: 18px; background: var(--ti-surface); }
+.je-grid .jx-step-r input { font-size: 18px; }
+.je-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.je-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--ti-surface); border: 1px dashed var(--ti-line); font-size: 13px; font-weight: 600; }
+.je-chips svg { width: 16px; height: 16px; }
+
+/* ---------- Focus ---------- */
+.jf { gap: 12px; }
+.jf-top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 22px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); }
+.jf-top > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jf-time { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.jf-count { font-size: 14px; opacity: .8; }
+.jf-count b { font-size: 26px; font-weight: 650; opacity: 1; letter-spacing: -.03em; }
+.jf-finish { min-height: 44px; background: color-mix(in srgb, var(--ti-inverse-ink) 14%, transparent); border-color: transparent; color: inherit; box-shadow: none; font-size: 14px; max-width: 150px; }
+.jf-seg { display: flex; gap: 8px; }
+.jf-seg-g { flex: 1; display: flex; gap: 3px; }
+.jf-seg-g i { flex: 1; height: 8px; border-radius: 2px; background: var(--ti-line); transform: skewX(-21.2deg); transition: background-color var(--motion) var(--ease); }
+.jf-seg-g i.on { background: var(--ti-accent); }
+.jx-in .jf-seg-g i { animation: jf-seg-in 360ms var(--ease) both; }
+@keyframes jf-seg-in { from { opacity: 0; transform: skewX(-21.2deg) scaleY(.2); } }
+.jf-pager { list-style: none; margin: 0 -18px; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.jf-card { flex: 0 0 100%; scroll-snap-align: center; min-width: 0; padding: 2px 18px; display: grid; gap: 10px; align-content: start; }
+.jf-setno { margin: 0; display: inline-flex; align-items: center; gap: 8px; font: 600 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-accent-text); }
+.jf-setno::before { content: ""; width: 14px; height: 4px; background: var(--ti-accent); transform: skewX(-21.2deg); }
+.jf-name { margin: 0; font-size: clamp(25px, 7.8vw, 31px); line-height: 1.04; letter-spacing: -.04em; font-weight: 650; }
+.jf-last { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px 11px 22px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.jf-last::before { content: ""; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 4px; background: var(--ti-tick); transform: skewX(-21.2deg); }
+.jf-last small { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); }
+.jf-last b { font-size: 17px; font-weight: 700; text-align: right; min-width: 0; }
+.jf-card.is-logged .jf-last, .jf-card.is-record .jf-last { animation: jf-confirm 140ms var(--ease) both; }
+.jf-card.is-logged .jf-last::before { background: var(--ti-accent); }
+@keyframes jf-confirm { from { opacity: .4; transform: translateY(2px); } }
+.jf-card.is-record .jf-last { border-color: var(--ti-accent); background: color-mix(in srgb, var(--ti-accent) 10%, var(--ti-surface)); }
+.jf-card.is-record .jf-last::before { background: var(--ti-accent); }
+.jf-card.is-record .jf-last::after { content: "Heavier than your best"; position: absolute; right: 12px; top: -10px; padding: 2px 8px; border-radius: 999px; background: var(--ti-accent); color: var(--ti-accent-ink); font-size: 11px; font-weight: 700; animation: jf-badge 520ms var(--ease) both; }
+@keyframes jf-badge { from { opacity: 0; transform: translateY(4px) scale(.9); } }
+.jf-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jf-steps .jx-step-r input { font-size: clamp(28px, 9vw, 36px); }
+.jf-log { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; border-radius: 20px; font-size: 19px; font-weight: 700; color: var(--ti-accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ti-accent) 86%, #fff), var(--ti-accent) 62%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.12), 0 14px 26px -16px var(--ti-accent); transition: transform var(--motion-fast) var(--ease); }
+.jf-log svg { width: 22px; height: 22px; stroke-width: 3; }
+.jf-log:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.jf-log:disabled { background: var(--ti-surface-2); color: var(--ti-muted); box-shadow: none; }
+.jf-card.is-done .jf-log:disabled { color: var(--ti-success-text); }
+/* Circular rest: one dial, the ring empties as the rest runs. */
+.jf-rest { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 14px; border-radius: 24px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); position: relative; animation: jx-rise 280ms var(--ease) both; }
+.jf-dial { grid-area: 1 / 1; width: 112px; height: 112px; transform: rotate(-90deg); }
+.jf-dial circle { fill: none; stroke-width: 6; }
+.jf-dial-bg { stroke: color-mix(in srgb, var(--ti-inverse-ink) 16%, transparent); }
+.jf-dial-fg { stroke: var(--ti-inverse-accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.jf-rest-c { grid-area: 1 / 1; display: grid; justify-items: center; }
+.jf-rest-c b { font-size: 28px; font-weight: 600; letter-spacing: -.04em; }
+.jf-rest-c small { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+.jf-rest-side { display: grid; gap: 8px; min-width: 0; }
+.jf-next { margin: 0; font-size: 13px; line-height: 1.35; opacity: .85; }
+.jf-rest-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.jf-rest-btns button { min-height: 44px; border-radius: 12px; font-size: 14px; font-weight: 650; background: color-mix(in srgb, var(--ti-inverse-ink) 13%, transparent); }
+.jf-rest.is-over { background: var(--ti-accent); color: var(--ti-accent-ink); }
+.jf-rest.is-over .jf-dial-fg { stroke: var(--ti-accent-ink); }
+.jf-rest.is-over .jf-rest-c b { animation: jx-pop 520ms var(--ease) 1 both; }
+.jf-quick { align-self: stretch; }
+.jf-sheet { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: var(--ti-scrim); }
+.jf-sheet[hidden] { display: none; }
+.jf-sheet-in { width: 100%; display: grid; gap: 10px; padding: 16px 18px 22px; border-radius: 28px 28px 0 0; background: var(--ti-surface); animation: jx-up 240ms var(--ease) both; }
+@keyframes jx-up { from { transform: translateY(24px); opacity: 0; } }
+.jq-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.jq-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--ti-line); }
+.jq-list span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jq-list b { font-size: 15px; font-weight: 650; }
+.jq-list small { font-size: 13px; color: var(--ti-text-2); }
+.jq-log { width: 52px; height: 48px; display: grid; place-items: center; border-radius: 14px; color: var(--ti-accent-ink); background: var(--ti-accent); }
+.jq-log:disabled { background: var(--ti-surface-2); color: var(--ti-muted); }
+
+/* ---------- Complete ---------- */
+.jc-hero { display: flex; align-items: center; gap: 14px; padding: 20px; border-radius: 24px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); position: relative; overflow: hidden; }
+.jc-hero::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 36%; transform: skewX(-21.2deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ti-inverse-ink) 18%, transparent), transparent); animation: jc-sweep 900ms var(--ease) 200ms both; }
+@keyframes jc-sweep { to { left: 120%; } }
+.jc-hero > div { display: grid; gap: 4px; position: relative; z-index: 1; }
+.jc-mark { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 18px; background: var(--ti-inverse-accent); color: var(--ti-accent-ink); transform: skewX(-8deg); animation: jc-mark 420ms var(--ease) both; position: relative; z-index: 1; }
+.jc-mark svg { width: 30px; height: 30px; stroke-width: 3; transform: skewX(8deg); }
+.jc-mark path { stroke-dasharray: 24; animation: jc-draw 380ms var(--ease) 220ms both; }
+@keyframes jc-mark { from { transform: skewX(-8deg) scale(.6); opacity: 0; } }
+@keyframes jc-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.jc-h { margin: 0; font-size: 30px; line-height: 1; letter-spacing: -.045em; font-weight: 650; }
+.jc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.jc-stats div { display: grid; gap: 2px; padding: 12px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.jc-stats small { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); }
+.jc-stats b { font-size: clamp(17px, 5.4vw, 22px); font-weight: 650; letter-spacing: -.03em; }
+.jc-sec { display: grid; gap: 8px; }
+.jc-pr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 14px 12px 24px; border-radius: 16px; background: color-mix(in srgb, var(--ti-accent) 8%, var(--ti-surface)); border: 1px solid color-mix(in srgb, var(--ti-accent) 35%, transparent); animation: jx-rise 320ms var(--ease) both; animation-delay: calc(var(--k, 0) * 120ms + 300ms); }
+.jc-pr::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 4px; background: var(--ti-accent); transform: skewX(-21.2deg); }
+.jc-pr b { font-size: 16px; } .jc-pr span { grid-column: 1; font-size: 14px; } .jc-pr small { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 12px; color: var(--ti-muted); }
+.jc-pr--demo { background: repeating-linear-gradient(135deg, var(--ti-surface) 0 8px, var(--ti-surface-2) 8px 16px); border-style: dashed; }
+.jc-demo { grid-column: 1 / -1 !important; font: 600 10px var(--font-mono) !important; letter-spacing: .1em; text-transform: uppercase; color: var(--ti-accent-text); }
+.jc-xp { display: grid; gap: 10px; padding: 16px; border-radius: 22px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.jc-xpn { font-size: 30px; font-weight: 650; letter-spacing: -.035em; }
+.jc-bar { position: relative; height: 12px; border-radius: 6px; background: var(--ti-surface-2); overflow: hidden; }
+.jc-bar i { position: absolute; top: 0; bottom: 0; left: 0; }
+.jc-bar .was { background: var(--ti-tick); }
+.jc-bar .now { background: var(--ti-accent); }
+
+/* ---------- Entrances and the move into Focus ---------- */
+.jx-in > * { animation: jx-rise var(--motion) var(--ease) both; }
+.jx-in > :nth-child(2) { animation-delay: 40ms; } .jx-in > :nth-child(3) { animation-delay: 80ms; } .jx-in > :nth-child(4) { animation-delay: 120ms; } .jx-in > :nth-child(5) { animation-delay: 160ms; }
+@keyframes jx-rise { from { opacity: 0; transform: translateY(8px); } }
+::view-transition-group(jr-pick) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* ---------- Narrow screens: the phone is the page ---------- */
+@media (max-width: 760px) {
+  .jx { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; width: 100%; }
+  .jx-side { padding: 10px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-bottom: 1px solid var(--ti-line); background: var(--ti-dock); }
+  .jx-side h1, .jx-side .jx-note, .jx-side > .jx-small, .jx-side .jx-logo { display: none; }
+  .jx-side .jx-seg:nth-of-type(3) { grid-column: 1; } .jx-reset { grid-column: 2; justify-self: end; font-size: 13px; }
+  .jx-phone { width: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  .jx-app { height: auto; min-height: calc(100dvh - 110px); border-radius: 0; overflow: visible; }
+}
+@media (max-width: 360px) {
+  .jx-screen { padding-inline: 14px; }
+  .jr-rail-wrap, .jf-pager, .jr-answers { margin-inline: -14px; }
+  .jr-card, .jf-card { padding-inline: 14px; }
+  .jx-step-r { grid-template-columns: 38px minmax(0, 1fr) 38px; }
+  .jf-rest { grid-template-columns: 96px minmax(0, 1fr); }
+  .jf-dial { width: 96px; height: 96px; }
+  .jx-opts--time { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.jf-top .jx-tag { color: inherit; }
+
+/* ================= NISO 1.0 additions ================= */
+/* ---------- Lab panel ---------- */
+.nx-lab { display: grid; gap: 10px; }
+.nx-lab summary { min-height: 44px; display: flex; align-items: center; font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-text-2); cursor: pointer; }
+.nx-lab-in { display: grid; gap: 8px; }
+.nx-list { display: grid; gap: 2px; padding: 3px; border-radius: 14px; background: var(--ti-surface-2); border: 1px solid var(--ti-line); }
+.nx-list button { min-height: 40px; padding: 0 12px; border-radius: 11px; text-align: left; font-size: 13px; font-weight: 600; color: var(--ti-text-2); }
+.nx-list [aria-pressed=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); }
+.nx-trace { list-style: none; margin: 0; padding: 8px 10px; max-height: 190px; overflow-y: auto; display: grid; gap: 4px; align-content: start; border-radius: 12px; background: var(--ti-surface); border: 1px solid var(--ti-line); font: 11px/1.4 var(--font-mono); color: var(--ti-text-2); }
+.nx-trace:empty::before { content: "No requests yet"; color: var(--ti-muted); }
+.nx-trace li { overflow-wrap: anywhere; }
+.nx-trace .ok { color: var(--ti-success-text); }
+.nx-trace .bad { color: var(--ti-danger); }
+.nx-trace .note { color: var(--ti-accent-text); }
+
+/* ---------- Guided ---------- */
+.nx-why { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-accent-text); margin-right: 4px; }
+.nx-sum-skip { display: grid; gap: 2px; padding: 12px 16px; border-radius: 16px; border: 1px dashed var(--ti-line); color: var(--ti-text-2); }
+.nx-sum-skip small { font: 600 10px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ti-muted); }
+.nx-sum-skip b { font-size: 17px; font-weight: 650; color: var(--ti-text); }
+.nx-sum-skip span { font-size: 13px; }
+
+/* ---------- Today ---------- */
+.nx-today { display: grid; gap: 6px; padding: 18px; border-radius: 24px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); position: relative; overflow: hidden; }
+.nx-today::after { content: ""; position: absolute; right: -22px; top: -14px; bottom: -14px; width: 52px; background: var(--ti-inverse-accent); transform: skewX(-21.2deg); }
+.nx-today > * { position: relative; z-index: 1; padding-right: 34px; }
+.nx-today .jr-badge, .nx-today .jr-line { color: inherit; opacity: .82; }
+.nx-case { margin: 4px 0 0; font-size: 13px; line-height: 1.45; opacity: .9; }
+.nx-plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nx-plan li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.nx-plan b { font-size: 16px; font-weight: 650; }
+.nx-plan span { font-size: 14px; color: var(--ti-text); }
+.nx-plan small { font-size: 12px; line-height: 1.4; color: var(--ti-text-2); }
+::view-transition-group(nx-plan) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+
+/* ---------- Focus card ---------- */
+.nx-dots { display: flex; gap: 4px; margin-top: -4px; }
+.nx-dots i { min-width: 18px; height: 18px; padding: 0 3px; display: grid; place-items: center; border-radius: 5px; font: 700 10px var(--font-mono); font-style: normal; background: var(--ti-surface-2); border: 1px solid var(--ti-line); color: var(--ti-muted); }
+.nx-dots i.cur { border-color: var(--ti-accent-text); color: var(--ti-text); }
+.nx-dots i.on { background: var(--ti-accent); border-color: transparent; color: var(--ti-accent-ink); }
+.nx-dots i.wait { animation: nx-wait 900ms ease-in-out infinite; border-color: var(--ti-accent-text); }
+.nx-dots i.warn { background: color-mix(in srgb, var(--ti-danger) 18%, var(--ti-surface)); border-color: var(--ti-danger); }
+.nx-dots i.gone { opacity: .45; text-decoration: line-through; }
+@keyframes nx-wait { 50% { background: color-mix(in srgb, var(--ti-accent) 30%, var(--ti-surface-2)); } }
+.jf-seg-g i.wait { background: color-mix(in srgb, var(--ti-accent) 45%, var(--ti-line)); animation: nx-wait 900ms ease-in-out infinite; }
+.jf-seg-g i.warn { background: var(--ti-danger); }
+.jf-seg-g i.gone { opacity: .3; }
+.nx-plan-line { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.nx-plan-line span { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: 14px; background: var(--ti-surface); border: 1px solid var(--ti-line); min-width: 0; }
+.nx-plan-line span:first-child { border-left: 3px solid var(--ti-accent); }
+.nx-plan-line small { font: 600 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-muted); }
+.nx-plan-line b { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.nx-plan-line em { font-style: normal; font-size: 12px; color: var(--ti-text-2); }
+.nx-reason { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--ti-text-2); }
+.nx-reason svg { width: 16px; height: 16px; margin-top: 2px; color: var(--ti-accent-text); }
+.nx-reason.is-pain { padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ti-danger) 9%, var(--ti-surface)); color: var(--ti-text); }
+.nx-reason.is-pain svg { color: var(--ti-danger); }
+.nx-basis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--ti-surface-2); border: 1px solid var(--ti-line); }
+.nx-basis button { min-height: 44px; border-radius: 11px; font-size: 13px; font-weight: 650; color: var(--ti-text-2); }
+.nx-basis [aria-checked=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); box-shadow: inset 0 -3px var(--ti-accent); }
+.nx-basis button:disabled { opacity: .55; }
+.nx-from { margin-top: -4px; }
+.jx-step-r input:disabled, .jx-step-r button:disabled { opacity: .5; }
+.nx-save { margin: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; }
+.nx-save span:first-child { display: flex; gap: 8px; align-items: flex-start; }
+.nx-save svg { width: 18px; height: 18px; flex: none; }
+.nx-save.is-wait { color: var(--ti-text-2); }
+.nx-save.is-wait::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ti-accent); animation: nx-wait 900ms ease-in-out infinite; }
+.nx-save.is-warn { padding: 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ti-danger) 45%, transparent); background: color-mix(in srgb, var(--ti-danger) 7%, var(--ti-surface)); }
+.nx-save.is-warn svg { color: var(--ti-danger); }
+.nx-save-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nx-check { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1.5px solid var(--ti-danger); background: color-mix(in srgb, var(--ti-danger) 7%, var(--ti-surface)); }
+.nx-check p { margin: 0; font-size: 14px; line-height: 1.4; }
+.nx-check dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.nx-check dl div { padding: 8px 10px; border-radius: 12px; background: var(--ti-surface); }
+.nx-check dt { font: 600 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-muted); }
+.nx-check dd { margin: 0; font-weight: 700; font-size: 15px; }
+.nx-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ti-text-2); padding-left: 10px; border-left: 3px solid var(--ti-tick); }
+.nx-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.nx-pain { font-size: 13px; color: var(--ti-text-2); }
+.nx-pain[aria-pressed=true] { color: var(--ti-danger); }
+.nx-hints summary { min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 650; color: var(--ti-accent-text); cursor: pointer; }
+.nx-hints ul { margin: 0 0 4px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.45; color: var(--ti-text-2); }
+.nx-hints[open] { flex-basis: 100%; }
+
+/* ---------- Rest choice ---------- */
+.jf-rest { grid-template-columns: 112px minmax(0, 1fr); }
+.nx-rest-pick { grid-column: 1 / -1; }
+.nx-restpick { display: grid; grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)); gap: 4px; }
+.nx-restpick button { min-height: 40px; border-radius: 11px; font-size: 13px; font-weight: 650; background: var(--ti-surface-2); white-space: nowrap; }
+.nx-restpick [aria-checked=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); box-shadow: inset 0 -3px var(--ti-accent); }
+.jf-rest .nx-restpick button { background: color-mix(in srgb, var(--ti-inverse-ink) 13%, transparent); }
+.jf-rest .nx-restpick [aria-checked=true] { background: var(--ti-inverse-ink); color: var(--ti-inverse); box-shadow: inset 0 -3px var(--ti-inverse-accent); }
+.jq-open { min-width: 64px; height: 44px; border-radius: 14px; font-size: 14px; font-weight: 650; background: var(--ti-surface-2); }
+
+/* ---------- Complete and paused ---------- */
+.nx-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nx-done li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.nx-done b { font-size: 15px; } .nx-done span { font-size: 13px; color: var(--ti-text-2); }
+.nx-paused .jx-tag::before { background: var(--ti-danger); }
+
+@media (max-width: 760px) {
+  .jx-side { grid-template-columns: minmax(0, 1fr); }
+  .nx-trace { max-height: 140px; }
+}
+@media (max-width: 360px) {
+  .nx-restpick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nx-restpick button:first-child { grid-column: 1 / -1; }
+  .nx-plan-line { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) { .nx-lab-in .jx-reset { grid-column: auto; justify-self: start; } }
+
+/* ---------- App shell (Dashboard, Train) ---------- */
+.nx-shell { padding-bottom: 0; }
+.nx-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.nx-mark { color: var(--ti-text); display: inline-flex; }
+.nx-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--font-sans); letter-spacing: .02em; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); box-shadow: 0 0 0 2px var(--ti-bg), 0 0 0 3.5px var(--ti-accent); }
+.nx-account { display: grid; gap: 6px; padding: 14px; border-radius: 18px; background: var(--ti-surface); border: 1px solid var(--ti-line); animation: jx-rise 200ms var(--ease) both; }
+.nx-account b { font-size: 16px; } .nx-account span { font-size: 13px; color: var(--ti-text-2); }
+.nx-account .jx-ghost { justify-self: start; }
+.nx-hero { display: grid; gap: 6px; padding: 20px; border-radius: 26px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); position: relative; overflow: hidden; }
+.nx-hero::after { content: ""; position: absolute; right: -26px; top: -16px; bottom: -16px; width: 64px; background: var(--ti-inverse-accent); transform: skewX(-21.2deg); }
+.nx-hero > * { position: relative; z-index: 1; }
+.nx-hero > b { font-size: 30px; line-height: 1.02; letter-spacing: -.045em; font-weight: 650; padding-right: 44px; }
+.nx-hero > span:not(.jx-tag) { font-size: 14px; opacity: .82; padding-right: 44px; }
+.nx-hero .jx-cta { margin-top: 10px; }
+.nx-panel { display: grid; gap: 6px; padding: 14px 16px; border-radius: 20px; background: var(--ti-surface); border: 1px solid var(--ti-line); box-shadow: inset 0 1px 0 var(--ti-highlight); }
+.nx-panel > b { font-size: 17px; font-weight: 650; }
+.nx-panel .jx-ghost { justify-self: start; }
+.nx-week { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.nx-week li { display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: 12px; }
+.nx-week small { font: 600 10px var(--font-mono); letter-spacing: .06em; color: var(--ti-muted); }
+.nx-week b { font-size: 15px; font-weight: 650; }
+.nx-week i { width: 14px; height: 5px; border-radius: 1px; transform: skewX(-21.2deg); background: var(--ti-line); }
+.nx-week li.on i { background: var(--ti-accent); }
+.nx-week li.today { background: var(--ti-surface-2); box-shadow: inset 0 0 0 1.5px var(--ti-accent-text); }
+.nx-rank .jx-grow1 b { font-size: 22px; font-weight: 650; letter-spacing: -.03em; }
+.nx-row-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
+.nx-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nx-cases button { width: 100%; min-height: 52px; display: grid; gap: 2px; text-align: left; padding: 8px 14px; border-radius: 14px; background: var(--ti-surface-2); }
+.nx-cases button:disabled { opacity: .5; }
+.nx-cases small { font: 600 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-accent-text); }
+.nx-cases b { font-size: 15px; font-weight: 650; }
+.nx-tabs { position: sticky; bottom: 0; z-index: 4; margin: 0 -18px; padding: 8px 18px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; background: var(--ti-dock); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--ti-line); }
+.nx-tabs button { min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 14px; font-size: 12px; font-weight: 650; color: var(--ti-muted); }
+.nx-tabs button[aria-current=page] { color: var(--ti-text); background: var(--ti-surface-2); }
+.nx-tabs button[aria-current=page] svg { color: var(--ti-accent-text); }
+.nx-leave { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--ti-inverse-ink) 14%, transparent); color: inherit; }
+.nx-hero-btns { display: grid; gap: 2px; margin-top: 10px; }
+.nx-hero-btns .jx-cta { margin-top: 0; }
+.nx-hero .nx-on-hero { color: var(--ti-inverse-ink); text-decoration: underline; text-underline-offset: 3px; }
+.nx-next { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.nx-next li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--ti-surface-2); border-left: 3px solid var(--ti-accent); }
+.nx-next b { font-size: 15px; font-weight: 650; }
+.nx-next span { font-size: 13px; }
+.nx-next small { font-size: 12px; line-height: 1.4; color: var(--ti-text-2); }
+.nx-hist .jx-row { gap: 8px; align-items: baseline; }
+.nx-hist .jx-row b { font-size: 17px; font-weight: 650; }
+.nx-skip { justify-self: start; }
+@media (max-width: 360px) { .nx-tabs { margin-inline: -14px; padding-inline: 14px; } .nx-hero > b { font-size: 26px; } }
+.nx-alert { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ti-danger) 12%, var(--ti-surface)); border: 1.5px solid var(--ti-danger); color: var(--ti-text); }
+.nx-alert b { font-size: 15px; } .nx-alert span { font-size: 13px; line-height: 1.4; } .nx-alert .jx-ghost { justify-self: start; }
+.nx-account .jx-link { justify-self: start; }
+
+/* Demo 4: whole app in one signed-in prototype */
+.nx-tabs button { padding: 0 2px; min-width: 0; }
+.nx-tabs button span { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-page-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.nx-sim, .nx-founder { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font: 600 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--ti-line); background: var(--ti-surface-2); color: var(--ti-text-2); }
+.nx-founder { justify-self: start; align-self: start; border-color: var(--ti-accent-text); color: var(--ti-accent-text); }
+.nx-simnote { margin: 0; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--ti-line); font-size: 13px; line-height: 1.45; color: var(--ti-text-2); }
+.nx-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.nx-tiles button { display: grid; gap: 2px; justify-items: start; text-align: left; min-height: 84px; padding: 12px; border-radius: 16px; background: var(--ti-surface-2); border: 1px solid var(--ti-line); min-width: 0; }
+.nx-tiles svg { color: var(--ti-accent-text); }
+.nx-tiles b { font-size: 15px; font-weight: 650; }
+.nx-tiles small { font-size: 12px; line-height: 1.3; color: var(--ti-text-2); }
+.nx-pills { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--ti-surface-2); border: 1px solid var(--ti-line); }
+.nx-pills button { min-height: 44px; padding: 0 6px; border-radius: 11px; font-size: 13px; font-weight: 650; color: var(--ti-text-2); min-width: 0; }
+.nx-pills [aria-checked=true] { background: var(--ti-inverse); color: var(--ti-inverse-ink); box-shadow: inset 0 -3px var(--ti-accent); }
+.nx-chart { display: grid; gap: 4px; }
+.nx-chart > b { font-size: 28px; font-weight: 650; letter-spacing: -.03em; }
+.nx-chart svg { width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.nx-chart .g { stroke: var(--ti-line); stroke-width: 1; }
+.nx-chart .a { fill: color-mix(in srgb, var(--ti-accent) 16%, transparent); }
+.nx-chart .l { fill: none; stroke: var(--ti-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.nx-chart .p { fill: var(--ti-surface); stroke: var(--ti-text); stroke-width: 2; }
+.nx-chart .p.now { fill: var(--ti-accent); stroke: var(--ti-accent-text); }
+.nx-chart-x { display: flex; justify-content: space-between; gap: 4px; font: 600 10px var(--font-mono); color: var(--ti-muted); }
+.nx-id { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 22px; background: var(--ti-surface); border: 1px solid var(--ti-line); }
+.nx-id .jx-grow1 { display: grid; gap: 4px; min-width: 0; }
+.nx-id b { font-size: 20px; font-weight: 650; }
+.nx-id-av { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--ti-inverse-grad); color: var(--ti-inverse-ink); font-weight: 700; box-shadow: inset 0 -3px var(--ti-accent); }
+.nx-id svg { flex: none; }
+.nx-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.nx-stats div { padding: 12px 14px; border-radius: 16px; background: var(--ti-surface); border: 1px solid var(--ti-line); min-width: 0; }
+.nx-stats dt { font: 600 10px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ti-muted); }
+.nx-stats dd { margin: 2px 0 0; font-size: 24px; font-weight: 650; }
+.nx-chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.nx-chips li { padding: 6px 10px; border-radius: 999px; background: var(--ti-surface-2); font-size: 13px; }
+.nx-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nx-board li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--ti-surface-2); }
+.nx-board li span { font: 700 12px var(--font-mono); color: var(--ti-muted); }
+.nx-board li em { font-style: normal; font-size: 13px; color: var(--ti-text-2); }
+.nx-board li.me { box-shadow: inset 3px 0 var(--ti-accent); background: color-mix(in srgb, var(--ti-accent) 10%, var(--ti-surface)); }
+.nx-cup > b { font-size: 28px; }
+.nx-pbtag { justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--ti-accent-text); background: color-mix(in srgb, var(--ti-accent) 10%, var(--ti-surface)); }
+.nx-pb { border-left: 3px solid var(--ti-accent); }
+
+</style>
+<style>@media(max-width:760px){.jx-side{display:none}.jx-app,.jx-screen{min-height:100dvh}}@media(min-width:761px){.jx-side .jx-logo{margin-top:26px}}</style></head>
+<body>
+<main class="jx">
+  <aside class="jx-side" aria-label="About the demo">
+<a href="index.html#projects" style="color:inherit;font-size:14px">&larr; Alexander Berger Duijst</a>
+<span id="nx-logo" class="jx-logo"></span>
+<h1>Workout <i>demo</i></h1>
+<p class="jx-note">Start Session 4 to log a set, or open Progress to see how your lifts have changed over three workouts.</p>
+<p class="jx-small">This prototype uses fictional training data saved in this browser. Coach and Arena are simulated. Reset the demo in Profile.</p>
+</aside>
+  <div class="jx-phone"><div class="jx-app" id="app"></div></div>
+</main>
+<div class="sr" role="status" aria-live="polite" id="nx-status"></div>
+<script>
+/* design-lab/premium-experience-055/shared/brand.js @ f71e3b7 */
+/* Approved NISO marks and the rank emblem, unchanged.
+   - Geometry is copied from src/lib/brand/niso.ts (generated, locked) at 21a0d3f.
+   - rankEmblem() is a line-by-line port of src/components/brand/RankEmblem.tsx at 21a0d3f.
+   Pure SVG strings, so it works from file:// with no build step. */
+(function (g) {
+  "use strict";
+  var SYMBOL_D = "M177.86 0 L365.49 0 L514.66 285.57 L623.76 0 L785.7 0 L599.32 462.4 L435.68 462.4 L277.16 163.48 L159.88 462.4 L0 462.4 Z";
+  var WORDMARK_VIEWBOX = "0 0 2230.5 462.4";
+  var WORDMARK_BODY =
+    '<path d="M177.86 0 L365.49 0 L514.66 285.57 L623.76 0 L785.7 0 L599.32 462.4 L435.68 462.4 L277.16 163.48 L159.88 462.4 L0 462.4 Z"/>' +
+    '<path transform="matrix(1 0 -0.3875 1 842.5 0)" d="M0 0 H160 V462.4 H0 Z"/>' +
+    '<path transform="matrix(1 0 -0.3875 1 1066.5 0)" d="M112 0 H540 V112 H186 A26 26 0 0 0 160 138 V149.2 A26 26 0 0 0 186 175.2 H448 A92 92 0 0 1 540 267.2 V350.4 A112 112 0 0 1 428 462.4 H0 V350.4 H354 A26 26 0 0 0 380 324.4 V313.2 A26 26 0 0 0 354 287.2 H92 A92 92 0 0 1 0 195.2 V112 A112 112 0 0 1 112 0 Z"/>' +
+    '<path transform="matrix(1 0 -0.3875 1 1670.5 0)" d="M112 0 H448 A112 112 0 0 1 560 112 V350.4 A112 112 0 0 1 448 462.4 H112 A112 112 0 0 1 0 350.4 V112 A112 112 0 0 1 112 0 Z M186 112 H374 A26 26 0 0 1 400 138 V324.4 A26 26 0 0 1 374 350.4 H186 A26 26 0 0 1 160 324.4 V138 A26 26 0 0 1 186 112 Z" fill-rule="evenodd"/>';
+
+  /** Logo B, the approved primary logo. Inherits currentColor. */
+  function wordmark(height, title) {
+    var w = Math.round((2230.5 / 462.4) * height * 10) / 10;
+    var a11y = title ? 'role="img" aria-label="' + title + '"' : 'aria-hidden="true"';
+    return '<svg viewBox="' + WORDMARK_VIEWBOX + '" height="' + height + '" width="' + w + '" fill="currentColor" focusable="false" ' + a11y + ">" + WORDMARK_BODY + "</svg>";
+  }
+
+  /** Symbol C, the approved standalone mark. */
+  function symbol(height) {
+    var w = Math.round((785.7 / 462.4) * height * 10) / 10;
+    return '<svg viewBox="0 0 785.7 462.4" height="' + height + '" width="' + w + '" fill="currentColor" focusable="false" aria-hidden="true"><path d="' + SYMBOL_D + '"/></svg>';
+  }
+
+  // ---- RankEmblem port (constants and helpers identical to RankEmblem.tsx) ----
+  var RANK_TIERS = ["bronze", "silver", "gold", "platinum", "titanium"];
+  var RANK_NAMES = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", titanium: "Titanium" };
+  var K = 0.3875;
+  var N_W = 785.7, N_H = 462.4;
+  var ACCENT = "#ff5b1f";
+  var METAL = {
+    bronze: ["#4e2c19", "#a8673f", "#f0b48b"],
+    silver: ["#4c4f54", "#b5b9bf", "#f2f4f5"],
+    gold: ["#6f500f", "#c9a03c", "#f8e29a"],
+    platinum: ["#123045", "#729cb7", "#e0f4ff"],
+    titanium: ["#0f1114", "#3d4148", "#9aa0a8"],
+  };
+  var ENGRAVE = {
+    bronze: "rgba(40,18,6,.62)",
+    silver: "rgba(20,24,30,.55)",
+    gold: "rgba(58,38,0,.58)",
+    platinum: "rgba(16,34,52,.55)",
+    titanium: "#f1f2f4",
+  };
+  function hexagon(r) {
+    return [-90, -30, 30, 90, 150, 210].map(function (deg) {
+      return [50 + r * Math.cos((deg * Math.PI) / 180), 50 + r * Math.sin((deg * Math.PI) / 180)];
+    });
+  }
+  function chamfer(pts, f) {
+    var out = [];
+    pts.forEach(function (p, i) {
+      var prev = pts[(i + pts.length - 1) % pts.length], next = pts[(i + 1) % pts.length];
+      out.push([p[0] + (prev[0] - p[0]) * f, p[1] + (prev[1] - p[1]) * f]);
+      out.push([p[0] + (next[0] - p[0]) * f, p[1] + (next[1] - p[1]) * f]);
+    });
+    return out;
+  }
+  function path(pts) {
+    return "M" + pts.map(function (p) { return p[0].toFixed(2) + " " + p[1].toFixed(2); }).join(" L") + "Z";
+  }
+  function scaled(pts, k) {
+    return pts.map(function (p) { return [50 + (p[0] - 50) * k, 50 + (p[1] - 50) * k]; });
+  }
+  var EMBLEM_LAYERS = {
+    bronze: ["plate", "face"],
+    silver: ["plate", "bevel", "face"],
+    gold: ["plate", "bevel", "rim", "face"],
+    platinum: ["plate", "bevel", "rim", "frame", "face"],
+    titanium: ["blades", "plate", "bevel", "rim", "frame", "face"],
+  };
+  function emblemOutline(tier) {
+    return RANK_TIERS.indexOf(tier) >= 3 ? chamfer(hexagon(47), 0.16) : hexagon(47);
+  }
+  function blade(x, w) {
+    var yb = 72, h = 44;
+    return "M" + x + " " + yb + " H" + (x + w) + " L" + (x + w + K * h).toFixed(2) + " " + (yb - h) + " H" + (x + K * h).toFixed(2) + " Z";
+  }
+  var BLADES = blade(-6, 14) + " " + blade(75, 14);
+  function pips(count) {
+    var w = 4.2, gap = 3.4, h = 8, yb = 72, total = count * w + (count - 1) * gap + K * h;
+    var parts = [];
+    for (var i = 0; i < count; i++) {
+      var x = +(50 - total / 2 + i * (w + gap)).toFixed(2);
+      parts.push("M" + x + " " + yb + " H" + +(x + w).toFixed(2) + " L" + +(x + w + K * h).toFixed(2) + " " + (yb - h) + " H" + +(x + K * h).toFixed(2) + " Z");
+    }
+    return parts.join(" ");
+  }
+  var uid = 0;
+
+  /** Same output as <RankEmblem tier size locked label />. */
+  function rankEmblem(tier, size, opts) {
+    opts = opts || {};
+    var locked = !!opts.locked;
+    var id = "re" + ++uid;
+    var m = METAL[tier], deep = m[0], mid = m[1], bright = m[2];
+    var top = tier === "titanium";
+    var platinum = tier === "platinum";
+    var ink = ENGRAVE[tier];
+    var nw = 40, nh = (nw * N_H) / N_W, s = nw / N_W;
+    var layers = EMBLEM_LAYERS[tier];
+    var outline = emblemOutline(tier);
+    var name = opts.label != null ? opts.label : RANK_NAMES[tier] + " rank" + (locked ? " (locked)" : "");
+    var style = locked ? "filter:grayscale(1);opacity:.38" : "filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))";
+    var a11y = name ? 'role="img" aria-label="' + name + '"' : 'aria-hidden="true"';
+    var svg = '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" ' + a11y + ' style="' + style + '" data-tier="' + tier + '">';
+    svg += '<defs><linearGradient id="' + id + 'o" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + bright + '"/><stop offset=".45" stop-color="' + mid + '"/>' +
+      '<stop offset=".55" stop-color="' + deep + '"/><stop offset="1" stop-color="' + mid + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'f" x1="0" y1="0" x2=".9" y2="1">' +
+      '<stop offset="0" stop-color="' + (top ? "#2a2d33" : bright) + '"/>' +
+      (platinum ? '<stop offset=".23" stop-color="#94c1d9"/>' : "") +
+      '<stop offset=".6" stop-color="' + (top ? "#16181b" : mid) + '"/>' +
+      '<stop offset="1" stop-color="' + (top ? "#0b0c0e" : deep) + '"/></linearGradient></defs>';
+    if (layers.indexOf("blades") >= 0) svg += '<path d="' + BLADES + '" fill="url(#' + id + 'o)" stroke="' + (locked ? "none" : ACCENT) + '" stroke-width=".8" stroke-opacity=".7"/>';
+    svg += '<path d="' + path(outline) + '" fill="url(#' + id + 'o)"/>';
+    if (layers.indexOf("bevel") >= 0) svg += '<path d="' + path(scaled(outline, 0.9)) + '" fill="url(#' + id + 'f)" opacity=".55"/>';
+    if (layers.indexOf("rim") >= 0) svg += '<path d="' + path(scaled(outline, 0.93)) + '" fill="none" stroke="' + (top && !locked ? ACCENT : bright) + '" stroke-width="1.2" stroke-opacity="' + (top ? ".9" : ".8") + '"/>';
+    svg += '<path d="' + path(scaled(outline, 0.81)) + '" fill="url(#' + id + 'f)" stroke="rgba(255,255,255,' + (top ? ".16" : ".45") + ')" stroke-width=".9"/>';
+    if (layers.indexOf("frame") >= 0) {
+      svg += '<path d="' + path(scaled(outline, 0.7)) + '" fill="none" stroke="' + (top ? "#ffffff38" : "#e0f6ffbf") + '" stroke-width=".8"/>';
+      svg += '<path d="' + path(scaled(outline, 0.75)) + '" fill="none" stroke="' + (top ? "#ff7d4a57" : "#193a50b8") + '" stroke-width="1.2"/>';
+    }
+    svg += '<path transform="translate(' + (50 - nw / 2).toFixed(2) + " " + (43 - nh / 2).toFixed(2) + ") scale(" + s.toFixed(5) + ')" d="' + SYMBOL_D + '" fill="' + ink + '"/>';
+    svg += '<path d="' + pips(RANK_TIERS.indexOf(tier) + 1) + '" fill="' + (top && !locked ? ACCENT : ink) + '"/>';
+    return svg + "</svg>";
+  }
+
+  g.NISOBrand = { wordmark: wordmark, symbol: symbol, rankEmblem: rankEmblem, RANK_TIERS: RANK_TIERS, RANK_NAMES: RANK_NAMES, LEAN: K };
+})(window);
+
+</script>
+<script>
+/* design-lab/niso-10/adapter.js @ f71e3b7 */
+/* NISO 1.0 · synthetic adapter (Design Lab, file://, no network).
+   Imitates the training v1 contract in Backend's 8344caf (docs/TRAINING_V1.md, src/lib/training-v1/contract.ts)
+   so the client can be built before any route exists. Wire shapes and status codes follow that contract.
+
+     GET   /api/v1/workouts/{workout_id}/planned-sets/{planned_set_id}
+           200 identity + plan_version + status unlogged | logged (set_id, revision, actual, logged_at) | deleted
+     POST  …/log   { log_request_id, plan_version, actual: { set_role, load_basis, weight_kg, reps, rpe } }
+           201 committed row · 200 accepted retry or identical second-device row
+           401 SESSION_REQUIRED · 404 NOT_FOUND · 409 PLAN_MISMATCH | REVISION_CONFLICT | WORKOUT_CLOSED |
+           REQUEST_CONFLICT | SET_CONFLICT · 410 SET_DELETED · 422 INVALID_ACTUAL · 503 UNAVAILABLE
+   Conflicts (ab24e19): Keep server is the only v1 resolution. "Use mine" and extra sets are deferred and absent here.
+   SIMULATED, not in the contract: closeWorkout, the lab's finish, so a late Log can return WORKOUT_CLOSED.
+
+   Durable synthetic server (demo 3): one store per demo user in localStorage ("niso-portfolio4-server-v3:<owner>"), so it
+   survives a closed browser. Which demo user is signed in on this device lives in "niso-portfolio4-session-v3".
+   The server stands in for a remote service, so the lab's device-storage fault does not apply to it.
+   Each fault mode applies to one Log request. */
+(function () {
+  "use strict";
+  var PREFIX = "niso-portfolio4-server-v3:", SESSION = "niso-portfolio4-session-v3", USERS = ["demo-a", "demo-b"];
+  function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* the simulated server keeps memory only */ } }
+  var session = readJSON(SESSION);
+  if (!session || USERS.indexOf(session.owner) < 0) session = { owner: USERS[0], signedIn: true };
+  var OWNER = session.owner, db;
+  function open() { db = readJSON(PREFIX + OWNER); if (!db || db.v !== 3) db = fresh(); }
+  open();
+  function fresh() { return { v: 3, workouts: {}, requests: {} }; }
+  function persist() { writeJSON(PREFIX + OWNER, db); }
+  function persistSession() { writeJSON(SESSION, session); }
+
+  var fault = "none", latency = 380, listeners = [];
+  var ROLES = ["warmup", "work"], BASES = ["bodyweight", "external_total", "external_per_hand"];
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  function uuid() {
+    var b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function trace(entry) { listeners.forEach(function (f) { try { f(entry); } catch (e) { /* lab panel only */ } }); }
+  function copy(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function sameActual(a, b) {
+    return !!a && !!b && a.set_role === b.set_role && a.load_basis === b.load_basis && a.weight_kg === b.weight_kg && a.reps === b.reps && a.rpe === b.rpe;
+  }
+  function decimals(n, max) { return Math.abs(Math.round(n * Math.pow(10, max)) - n * Math.pow(10, max)) < 1e-6; }
+  function reply(method, path, req, status, body, lost) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        trace({ at: Date.now(), method: method, path: path, status: lost ? "no reply" : status, body: copy(body) });
+        if (lost) reject(new Error("network")); else resolve({ status: status, body: copy(body) });
+      }, latency);
+    });
+  }
+  function rowPath(wid, psid) { return "/api/v1/workouts/" + wid + "/planned-sets/" + psid; }
+  function lookup(wid, psid) {
+    var w = db.workouts[wid];
+    if (!w || w.owner !== OWNER) return null;   // another user's rows look exactly like unknown ones (404)
+    var row = w.rows[psid];
+    return row ? { w: w, row: row } : null;
+  }
+  function invalid(a) {
+    if (!a || typeof a !== "object") return "actual is required";
+    if (Object.keys(a).sort().join(",") !== "load_basis,reps,rpe,set_role,weight_kg") return "actual has missing or extra keys";
+    if (ROLES.indexOf(a.set_role) < 0) return "set_role must be work or warmup";
+    if (BASES.indexOf(a.load_basis) < 0) return "load_basis must be settled before Log";
+    if (!(Number.isInteger(a.reps) && a.reps >= 1 && a.reps <= 500)) return "reps must be a whole number from 1 to 500";
+    if ((a.load_basis === "bodyweight") !== (a.weight_kg === null)) return "pure bodyweight requires null kg, other bases require a number";
+    if (a.weight_kg !== null && !(typeof a.weight_kg === "number" && a.weight_kg >= 0 && a.weight_kg <= 1000 && decimals(a.weight_kg, 2))) return "weight_kg must be 0–1000 with at most two decimals";
+    if (a.rpe !== null && !(typeof a.rpe === "number" && a.rpe >= 1 && a.rpe <= 10 && decimals(a.rpe, 1))) return "rpe must be null or 1–10 with one decimal";
+    return "";
+  }
+  function identity(w, row) { return { workout_id: w.workout_id, planned_set_id: row.planned_set_id, plan_version: w.plan_version }; }
+  function view(w, row) {
+    var v = identity(w, row);
+    if (row.deleted) { v.status = "deleted"; return v; }
+    if (!row.logged) { v.status = "unlogged"; return v; }
+    v.status = "logged"; v.set_id = row.logged.set_id; v.revision = row.logged.revision; v.actual = copy(row.logged.actual); v.logged_at = row.logged.logged_at;
+    return v;
+  }
+  function recommendation(w, row) {
+    var r = copy(row); delete r.allowed_bases; delete r.logged; delete r.deleted;
+    r.workout_id = w.workout_id; r.plan_version = w.plan_version; r.target_weight_kg = null; // history never supplies a load
+    return r;
+  }
+  function writeLogged(row, actual, at) { row.logged = { set_id: uuid(), revision: 1, actual: copy(actual), logged_at: new Date(at || Date.now()).toISOString() }; }
+
+  window.NISOAdapter = {
+    get owner() { return OWNER; },
+    users: USERS.slice(),
+    /** Lab: sign in on this device as another demo user. Each user has their own server store. */
+    useOwner: function (o) { if (USERS.indexOf(o) < 0) return; OWNER = o; session.owner = o; session.signedIn = true; persistSession(); open(); fault = "none"; trace({ at: Date.now(), note: "Signed in as " + o }); },
+    /** Lab: remove every NISO 1.0 demo key on this device (both users, server, pending, UI). */
+    resetAll: function () { try { Object.keys(localStorage).filter(function (k) { return k.indexOf("niso-portfolio4-") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* nothing stored */ }
+      session = { owner: USERS[0], signedIn: true }; OWNER = USERS[0]; db = fresh(); fault = "none"; },
+    uuid: uuid,
+    onTrace: function (f) { listeners.push(f); },
+    setFault: function (mode) { fault = mode || "none"; trace({ at: Date.now(), note: "Next Log request: " + fault }); },
+    getFault: function () { return fault; },
+    setLatency: function (ms) { latency = ms; },
+    signedIn: function () { return session.signedIn; },
+    setSignedIn: function (v) { session.signedIn = !!v; persistSession(); trace({ at: Date.now(), note: v ? "Signed in again as " + OWNER : "Session ended" }); },
+    reset: function () { db = fresh(); fault = "none"; persist(); },
+
+    /** Synthetic approval (start_planned_workout). A known workout_id returns the same approved plan, as a second device would see it. */
+    startPlannedWorkout: function (plan) {
+      if (!session.signedIn) return reply("POST", "/api/v1/workouts", null, 401, { code: "SESSION_REQUIRED" });
+      var wid = plan.workout_id || uuid(), w = db.workouts[wid];
+      if (!w) {
+        w = { workout_id: wid, owner: OWNER, plan_version: 1, closed: false, order: [], rows: {} };
+        plan.rows.forEach(function (spec) {
+          var row = copy(spec); row.planned_set_id = spec.planned_set_id || uuid();
+          w.rows[row.planned_set_id] = row; w.order.push(row.planned_set_id);
+        });
+        (plan.preLogged || []).forEach(function (p) { var row = w.rows[w.order[p.index]]; if (row) writeLogged(row, p.actual, p.at); });
+        db.workouts[wid] = w; persist();
+      }
+      var out = { workout_id: wid, plan_version: w.plan_version, rows: w.order.map(function (id) { return recommendation(w, w.rows[id]); }) };
+      return reply("POST", "/api/v1/workouts (synthetic approval)", null, 201, out);
+    },
+
+    getPlannedSet: function (wid, psid) {
+      var path = rowPath(wid, psid);
+      if (!session.signedIn) return reply("GET", path, null, 401, { code: "SESSION_REQUIRED" });
+      var hit = lookup(wid, psid);
+      if (!hit) return reply("GET", path, null, 404, { code: "NOT_FOUND" });
+      return reply("GET", path, null, 200, view(hit.w, hit.row));
+    },
+
+    logPlannedSet: function (wid, psid, body) {
+      var path = rowPath(wid, psid) + "/log", mode = fault;
+      fault = "none";
+      if (mode === "signedout") { session.signedIn = false; persistSession(); }
+      if (!session.signedIn) return reply("POST", path, body, 401, { code: "SESSION_REQUIRED" });
+      if (mode === "unavailable") return reply("POST", path, body, 503, { code: "UNAVAILABLE" });
+      var hit = lookup(wid, psid);
+      if (!hit) return reply("POST", path, body, 404, { code: "NOT_FOUND" });
+      var w = hit.w, row = hit.row, a = body && body.actual;
+      var bad = !body || !UUID.test(String(body.log_request_id)) ? "log_request_id must be a UUID" : invalid(a);
+      if (bad) return reply("POST", path, body, 422, { code: "INVALID_ACTUAL", detail: bad });
+
+      var seen = db.requests[body.log_request_id];
+      if (seen) {
+        if (seen.psid !== psid || !sameActual(seen.actual, a) || seen.plan_version !== body.plan_version) return reply("POST", path, body, 409, { code: "REQUEST_CONFLICT" });
+        if (row.deleted) return reply("POST", path, body, 410, { code: "SET_DELETED" });
+        return reply("POST", path, body, 200, view(w, row)); // replay after a later edit returns the current row
+      }
+      if (mode === "deleted") { row.deleted = true; row.logged = null; persist(); }
+      if (row.deleted) return reply("POST", path, body, 410, { code: "SET_DELETED" });
+      if (w.closed) return reply("POST", path, body, 409, { code: "WORKOUT_CLOSED" });
+      if (body.plan_version !== w.plan_version) return reply("POST", path, body, 409, { code: "PLAN_MISMATCH" });
+      var bases = row.load_basis === "unknown" ? row.allowed_bases || BASES : [row.load_basis];
+      if (a.set_role !== row.set_role || bases.indexOf(a.load_basis) < 0) return reply("POST", path, body, 409, { code: "PLAN_MISMATCH" });
+      if (!row.logged && (mode === "other" || mode === "same")) {
+        var other = copy(a);
+        if (mode === "other") { if (other.weight_kg !== null) other.weight_kg = Math.round((other.weight_kg + 2.5) * 100) / 100; else other.reps += 1; }
+        writeLogged(row, other, Date.now() - 4000); persist();
+      }
+      if (row.logged) {
+        if (!sameActual(row.logged.actual, a)) return reply("POST", path, body, 409, { code: "SET_CONFLICT" });
+        db.requests[body.log_request_id] = { psid: psid, actual: copy(a), plan_version: body.plan_version }; persist();
+        return reply("POST", path, body, 200, view(w, row)); // equivalent values: the slot is satisfied
+      }
+      writeLogged(row, a);
+      db.requests[body.log_request_id] = { psid: psid, actual: copy(a), plan_version: body.plan_version };
+      persist();
+      return reply("POST", path, body, 201, view(w, row), mode === "lost");
+    },
+
+    /** Lab only: forget one workout, so a case can start from its fixture again. */
+    dropWorkout: function (wid) { delete db.workouts[wid]; persist(); },
+
+    /** SIMULATED: the lab's finish closes the workout. */
+    closeWorkout: function (wid) { var w = db.workouts[wid]; if (w) { w.closed = true; persist(); } },
+  };
+})();
+
+</script>
+<script>
+/* design-lab/niso-10/resume.js @ f71e3b7 */
+// One instance per verified sign-in. Classic script for file:// and CommonJS.
+(function () {
+  "use strict";
+  const uuid = s => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
+  const positive = n => Number.isSafeInteger(n) && n > 0;
+  const exact = (o, keys) => o && Object.keys(o).sort().join(",") === keys;
+  const numeric = (n, low, high, places) =>
+    Number.isFinite(n) && n >= low && n <= high && Number(n.toFixed(places)) === n;
+
+  function valid(a) {
+    return exact(a, "load_basis,reps,rpe,set_role,weight_kg") &&
+      ["work", "warmup"].includes(a.set_role) && positive(a.reps) && a.reps <= 500 &&
+      (a.rpe === null || numeric(a.rpe, 1, 10, 1)) &&
+      (a.load_basis === "bodyweight" ? a.weight_kg === null :
+        ["external_total", "external_per_hand"].includes(a.load_basis) && numeric(a.weight_kg, 0, 1000, 2));
+  }
+
+  function snapshot({ log_request_id, workout_id, planned_set_id, plan_version, actual }) {
+    if (![log_request_id, workout_id, planned_set_id].every(uuid) || !positive(plan_version) || !valid(actual))
+      throw new TypeError("Invalid planned Log");
+    return Object.freeze({ log_request_id, workout_id, planned_set_id, plan_version,
+      actual: Object.freeze({ ...actual }) });
+  }
+
+  function restDeadline(loggedAt, restSeconds) {
+    const start = typeof loggedAt === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d.*(?:Z|[+-]\d\d:\d\d)$/.test(loggedAt)
+      ? Date.parse(loggedAt) : NaN;
+    return Number.isFinite(start) && positive(restSeconds) ? start + restSeconds * 1000 : null;
+  }
+
+  function create({ owner, storage, api, now = Date.now }) {
+    if (typeof owner !== "string" || !owner.trim()) throw new TypeError("Verified owner required");
+    const key = "niso-portfolio4-pending:" + owner;
+    const pending = new Map(), phase = new Map(), comparisons = new Map(), taps = new Set();
+    let active = true, broken = false;
+    const verified = () => active && (api.owner == null || api.owner === owner) &&
+      (typeof api.signedIn !== "function" || api.signedIn());
+    const restLeft = deadline => Number.isFinite(deadline) ? Math.max(0, (deadline - now()) / 1000) : 0;
+
+    // The persisted map contains data only. Never restore permission to POST.
+    let stored;
+    if (verified()) {
+      try {
+        stored = storage.get(key) ?? null;
+        const saved = JSON.parse(stored ?? "{}");
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw Error();
+        for (const [id, value] of Object.entries(saved)) {
+          if (id !== value.planned_set_id) throw Error();
+          pending.set(id, snapshot(value));
+        }
+      } catch { broken = true; pending.clear(); }
+    } else active = false;
+
+    function intact() {
+      try { if ((storage.get(key) ?? null) !== stored) broken = true; }
+      catch { broken = true; }
+      return !broken;
+    }
+    function persist(clear = false) {
+      const data = pending.size ? JSON.stringify(Object.fromEntries(pending)) : null;
+      try {
+        if (!clear && !intact()) throw Error();
+        if (data === null) storage.remove(key);
+        else storage.set(key, data);
+        if ((storage.get(key) ?? null) !== data) throw Error();
+        stored = data;
+      } catch {
+        broken = true;
+        throw Error("Pending Log storage unavailable");
+      }
+    }
+
+    function bump() {
+      active = false;
+      phase.clear();
+      taps.clear();
+      comparisons.clear();
+      pending.clear();
+    }
+    function clearOwner() {
+      bump();
+      persist(true);
+    }
+    function freeze(attempt) {
+      if (!verified() || broken) throw Error("Pending Log unavailable");
+      const req = snapshot(attempt);
+      const id = req.planned_set_id;
+      if (pending.has(id)) throw Error("Log already pending");
+      pending.set(id, req);
+      try { persist(); } catch (error) { pending.delete(id); throw error; }
+      phase.set(id, "new");
+      return req;
+    }
+    function finish(id, result) {
+      phase.delete(id);
+      taps.delete(id);
+      comparisons.delete(id);
+      pending.delete(id);
+      try { persist(); } catch { return { kind: "unknown", storageError: true }; }
+      return result;
+    }
+    function drop(id) {
+      if (!verified() || broken || phase.get(id) !== "retryable") return false;
+      return finish(id, { kind: "dropped" }).kind === "dropped";
+    }
+
+    async function run(id, action) {
+      const req = pending.get(id), before = phase.get(id);
+      if (!verified()) { bump(); return { kind: action === "retry" ? "refused" : "signedout" }; }
+      if (!req || before === "busy" || (action === "send" && before !== "new") ||
+          (action === "retry" && before !== "retryable") ||
+          (action === "keep" && before !== "conflict")) return { kind: "refused" };
+
+      const post = action === "send" || action === "retry";
+      if (broken || (post && !intact())) return { kind: "unknown", storageError: true };
+      const { workout_id: wid, log_request_id, plan_version, actual } = req;
+      if (post) taps.add(id);
+      phase.set(id, "busy"); // Consume send/retry permission before yielding.
+      let response;
+      try {
+        response = await (post ? api.logPlannedSet(wid, id, { log_request_id, plan_version, actual }) :
+          api.getPlannedSet(wid, id));
+      } catch { response = null; }
+      if (!active) return { kind: "stale" };
+      if (!verified() || response?.status === 401) { bump(); return { kind: "signedout" }; }
+      phase.set(id, comparisons.has(id) ? "conflict" : "unknown");
+      const { status, body: row } = response || {};
+      if (status === 404 || status === 410) return finish(id, { kind: "removed", deleted: status === 410 });
+      if (status === 409) {
+        if (["PLAN_MISMATCH", "REVISION_CONFLICT", "WORKOUT_CLOSED"].includes(row?.code))
+          return finish(id, { kind: "reload" });
+        if (post && ["SET_CONFLICT", "REQUEST_CONFLICT"].includes(row?.code)) return run(id, "check");
+      }
+      if (post && status === 422) return finish(id, { kind: "invalid" });
+      if ((status !== 200 && !(post && status === 201)) || row?.workout_id !== wid ||
+          row.planned_set_id !== id || !positive(row.plan_version)) return { kind: "unknown" };
+      const simple = exact(row, "plan_version,planned_set_id,status,workout_id");
+      if (!post && simple && row.status === "deleted") return finish(id, { kind: "removed", deleted: true });
+      if (row.plan_version !== plan_version) return finish(id, { kind: "reload" });
+      if (!post && simple && row.status === "unlogged" && !comparisons.has(id)) {
+        taps.delete(id);
+        phase.set(id, "retryable");
+        return { kind: "retryable" };
+      }
+      if (row.status !== "logged" || !exact(row, "actual,logged_at,plan_version,planned_set_id,revision,set_id,status,workout_id") ||
+          !uuid(row.set_id) || !positive(row.revision) ||
+          !valid(row.actual) || restDeadline(row.logged_at, 1) === null) return { kind: "unknown" };
+
+      const shown = comparisons.get(id);
+      const keep = action === "keep" && shown.set_id === row.set_id && shown.revision === row.revision;
+      if (!keep && (shown || !Object.keys(actual).every(k => actual[k] === row.actual[k]))) {
+        taps.delete(id);
+        comparisons.set(id, { set_id: row.set_id, revision: row.revision });
+        phase.set(id, "conflict");
+        return { kind: action === "keep" ? "changed" : "conflict", server: row, mine: actual };
+      }
+      const via = post ? "post" : taps.has(id) ? "get-after-tap" : "resume";
+      return finish(id, { kind: "saved", row, via, fresh: action === "send" && status === 201 });
+    }
+
+    return {
+      freeze, send: id => run(id, "send"), check: id => run(id, "check"),
+      retry: id => run(id, "retry"), keepServer: id => run(id, "keep"),
+      drop, list: () => verified() ? [...pending.values()] : [], clearOwner, bump,
+      restDeadline, restLeft, get storageError() { return broken; }
+    };
+  }
+
+  const resume = { create, restDeadline };
+  if (typeof window !== "undefined") window.NISOResume = resume;
+  if (typeof module !== "undefined") module.exports = resume;
+})();
+
+</script>
+<script>
+/* design-lab/niso-10/app.js @ f71e3b7 */
+/* NISO 1.0 · app shell + core flow · Design Lab (file://, synthetic, no network). Demo 4: whole app, signed in on Home.
+   First run opens in Guided, signed in as synthetic Demo athlete A (B via the account panel). Guided → Dashboard → Focus → Complete → History,
+   and the next session is built only from server-confirmed sets (Backend 1df82e0, matching rule 35ce30d). Tabs: Dashboard, Train, History.
+   Copy per ES review (msg_2295eb5a51d3). Haptic and rest per the resume.js interface agreed with Mobile.
+   Client side of the training v1 contract (Backend 8344caf, conflicts per ab24e19), against adapter.js:
+     · Every planned set is its own row. Before any Log, Focus reads each row's status (GET);
+       a row another device already logged shows as saved and is never sent again.
+     · History never fills the first load: "last" and "heaviest" are references, shown once when they are the same set.
+     · One explicit Log freezes the actual row and one log_request_id (UUID) before sending,
+       and keeps both through every retry. Saved only when the server row matches.
+     · Uncertain outcome → GET. Retry only after an authenticated, matching "unlogged" for the same plan version.
+     · 409 SET_CONFLICT → both values side by side; only an explicit Keep server closes it, without a write.
+       "Use mine" and extra sets are deferred (ab24e19) and not offered.
+     · 401 hides and pauses; 404 hides unknown and foreign alike; 410 is never re-created; 503 is unknown.
+     · Pain and Skip are page memory only: they suppress the suggestion for that exercise and never reach Log or storage.
+     · Rest starts once per working set, from the row's logged_at, after the athlete's own tap; never after reload or once expired.
+       Haptic only for a direct 201.
+     · Finish runs once per workout: one History entry, at most 100 XP per day.
+   Demo 3 (durable): Log attempts go through Mobile's resume.js (NISOResume, verbatim). Two synthetic demo users,
+     each with their own server store, UI state and pending attempts in localStorage, survive a closed browser.
+     Reopening reads every pending row (GET) before anything is sent; rest deadline, History and XP are kept as stored.
+     If the device cannot store the attempt first, nothing is sent and a role="alert" banner says so.
+     "Reset demo data" removes every "niso-portfolio4-" key on this device. Pain and Skip are never stored.
+   Lab state: localStorage ("niso-portfolio4-session-v3", "niso-portfolio4-server-v3:<owner>", "niso-portfolio4-ui-v4:<owner>",
+     "niso-portfolio4-pending:<owner>" written by resume.js, "niso-portfolio4-prefs-v4"). */
+(function () {
+  "use strict";
+  var API = window.NISOAdapter, B = window.NISOBrand;
+  var TODAY = "2026-12-13", PREF_KEY = "niso-portfolio4-prefs-v4";
+  var NAMES = { "demo-a": ["Demo athlete A", "DA"], "demo-b": ["Demo athlete B", "DB"] };
+  function uiKey() { return "niso-portfolio4-ui-v4:" + API.owner; }
+  function userName(o) { return (NAMES[o || API.owner] || ["Demo athlete", "D"])[0]; }
+  var USER = userName();
+  var app = document.getElementById("app"), live = document.getElementById("nx-status"), root = document.documentElement;
+
+  // ------------------------------------------------------------------ catalogue
+  // Synthetic UUIDs. Entry 1 carries the exercise and setup IDs of Backend's shared example
+  // (tests/fixtures/training-v1.json); the fixture has no name, so the lab shows it as Dumbbell Floor Press.
+  function xid(n) { return "30000000-0000-4000-8000-" + String(n).padStart(12, "0"); }
+  function sid(n) { return "40000000-0000-4000-8000-" + String(n).padStart(12, "0"); }
+  var ALL = ["bodyweight", "external_per_hand", "external_total"];
+  var EX = {}, BY_ID = {};
+  [
+    // key, name, kit, pattern, basis, uni, hints (only ES-reviewed variants, item 97)
+    ["floor", "Dumbbell Floor Press", 1, "push", "external_per_hand"],
+    ["bench", "Barbell Bench Press", 2, "push", "external_total", false, ["Plant your feet and keep your upper back steady.", "Lower the bar to your lower chest with control, then press up and slightly back."]],
+    ["pushup", "Push-up", 0, "push", "bodyweight"],
+    ["row", "Seated Cable Row", 2, "pull", "external_total"],
+    ["dbrow", "One-arm Dumbbell Row, supported", 1, "pull", "external_per_hand", true, ["Support your free hand and keep your torso steady.", "Pull toward your lower ribs, then lower with control."]],
+    ["wraise", "Prone W Raise", 0, "pull", "bodyweight"],
+    ["legpress", "Leg Press", 2, "squat", "external_total"],
+    ["goblet", "Dumbbell Squat", 1, "squat", "external_per_hand"],
+    ["bwsquat", "Bodyweight Squat", 0, "squat", "bodyweight"],
+    ["split", "Split Squat", 0, "lunge", "unknown", true],
+    ["rdl", "Romanian Deadlift", 2, "hinge", "external_total"],
+    ["bridge", "Hip Bridge", 0, "hinge", "bodyweight"],
+    ["deadbug", "Dead Bug", 0, "core", "bodyweight", true],
+    ["squat", "Barbell Squat", 2, "squat", "external_total"],
+  ].forEach(function (c, i) {
+    var e = { key: c[0], id: xid(i + 1), setup: sid(i + 1), name: c[1], kit: c[2], pattern: c[3], basis: c[4], uni: !!c[5], hints: c[6] || null,
+      allowed: c[4] === "unknown" ? ALL : [c[4]] };
+    EX[e.key] = e; BY_ID[e.id] = e;
+  });
+  function exOf(r) { return BY_ID[r.exercise_id] || { name: "Exercise", allowed: ALL, basis: r.load_basis }; }
+  var EQUIV = { push: ["pushup", "floor", "bench"], pull: ["wraise", "dbrow", "row"], squat: ["bwsquat", "goblet", "squat"], lunge: ["split", "split", "split"], hinge: ["bridge", "bridge", "rdl"], core: ["deadbug", "deadbug", "deadbug"] };
+  var KIT = ["Bodyweight only", "Dumbbells only", "Full gym"];
+  var BASIS_NAME = { bodyweight: "Bodyweight", external_total: "Total load", external_per_hand: "Per hand" };
+
+  // One short reason per reason_code (8344caf). Copy as reviewed by ES (msg_2295eb5a51d3); the engine returns only the code.
+  function reasonText(code, r) {
+    var bw = r && exOf(r).basis === "bodyweight";
+    return {
+      NO_HISTORY: r && isNewSetup(r) ? "New setup. Start light and choose your load." : bw ? "Move with control. Stop while you could still do a few more reps." : "Start light. Choose a load you can lift with control, with a few reps left at the end of the set.",
+      CHECK_SETUP: "Confirm your setup and choose how to load this exercise.",
+      MIXED_LOAD: "Your working sets used different weights last time. Choose the load for this set.",
+      HOLD: r ? "Target for this set: " + r.target_reps + (r.target_reps === 1 ? " rep." : " reps.") : "Keep your current target for this set.",
+      WARMUP: "Start light and move with control. This set stays separate from your working sets.",
+      PAIN_LOCAL: "You noted pain. Stop this exercise for now. You can skip it.",
+    }[code] || "";
+  }
+  var PAIN_SCOPE = "This only affects suggestions on this device during this session.";
+  // Duration (CTO msg_6c493e957343, ES msg_8835fcf637a0): pain is page memory only and is never stored or carried over.
+  var PAIN_TEMP = "Temporary: it clears when you close or reload the app, or start a new workout. Mark it again if you need to.";
+
+  // ------------------------------------------------------------------ plans (approved by the synthetic server)
+  function ref(n, kg, reps, day) { return { set_id: "70000000-0000-4000-8000-" + String(n).padStart(12, "0"), workout_id: "80000000-0000-4000-8000-" + String(n).padStart(12, "0"), reps: reps, weight_kg: kg, logged_at: "2026-12-" + day + "T17:30:00Z" }; }
+  function prow(key, role, pos, o) {
+    var e = EX[key], row = { exercise_id: e.id, setup_id: o.setup || e.setup, set_role: role, set_position: pos, load_basis: e.basis,
+      target_reps: o.reps, target_weight_kg: null, decision: o.decision, reason_code: o.reason, last: o.last || null, heaviest: o.heaviest || null, allowed_bases: e.allowed };
+    if (role === "work" && o.rest) row.rest_seconds = o.rest;
+    return row;
+  }
+  function block(key, sets, o, warm) {
+    var out = [], pos = 1;
+    if (warm) out.push(prow(key, "warmup", pos++, { decision: "clarify", reason: "WARMUP", reps: warm }));
+    for (var k = 0; k < sets; k++) out.push(prow(key, "work", pos++, o));
+    return out;
+  }
+  var SETUP_B = sid(101);                          // lab: a second setup for Dumbbell Floor Press (ES 6)
+  function setupOf(s) { return s.setup_id || BY_ID[s.exercise_id].setup; }
+  // A device change: no comparable history on this setup, but confirmed work on another setup of the same exercise.
+  // The contract has no field for this; the lab derives it from its own History (or the ES 6 case's synthetic past).
+  function isNewSetup(r) {
+    if (r.reason_code !== "NO_HISTORY" || !r.setup_id) return false;
+    var c = CASES[S.scenario]; if (c && c.otherSetup === r.exercise_id && r.setup_id === SETUP_B) return true;
+    return S.done.some(function (d) { return (d.sets || []).some(function (x) { return x.exercise_id === r.exercise_id && x.set_role === "work" && setupOf(x) !== r.setup_id; }); });
+  }
+  var EXAMPLE_WID = "10000000-0000-4000-8000-000000000001";
+  function exampleRows() {
+    var r = prow("floor", "work", 1, { decision: "clarify", reason: "NO_HISTORY", reps: 10, rest: 180 });
+    r.planned_set_id = "20000000-0000-4000-8000-000000000001";
+    return [r];
+  }
+  var EXAMPLE_LOG = { set_role: "work", load_basis: "external_per_hand", weight_kg: 12, reps: 8, rpe: null };
+  var CASES = {
+    example: { name: "Shared v1 example", tag: "Backend 8344caf · example", desc: "The shared fixture: one per-hand set, target 10 reps. Log 8 reps at 12 kg per hand. Both devices use the same row IDs.",
+      plan: function () { return { workout_id: EXAMPLE_WID, rows: exampleRows() }; } },
+    exampleB: { name: "Shared example, logged on device B", tag: "Backend 8344caf · GET first", desc: "Device B already logged 12 kg × 8. This device reads the row first, shows it as saved and sends nothing.",
+      plan: function () { return { workout_id: EXAMPLE_WID, rows: exampleRows(), preLogged: [{ index: 0, actual: EXAMPLE_LOG }] }; } },
+    cold: { name: "Cold start", tag: "ES 1 · cold start", desc: "A new athlete. Every load starts empty, and the split squat needs its load type first.",
+      plan: function () { return { rows: block("goblet", 3, { decision: "clarify", reason: "NO_HISTORY", reps: 8, rest: 90 }).concat(block("split", 2, { decision: "clarify", reason: "CHECK_SETUP", reps: 8, rest: 75 }), block("pushup", 2, { decision: "clarify", reason: "NO_HISTORY", reps: 8, rest: 60 })) }; } },
+    varied: { name: "Bench, varied last time", tag: "ES 2 · 40/40/60", desc: "Last time was 40, 40 and 60 kg × 8. Last and heaviest are the same set, so 60 kg × 8 is shown once and the load stays empty.",
+      plan: function () { var r60 = ref(60, 60, 8, "06"); return { rows: block("bench", 3, { decision: "clarify", reason: "MIXED_LOAD", reps: 8, rest: 150, last: r60, heaviest: r60 }, 8) }; } },
+    hold: { name: "Hold: no reserve, big step", tag: "ES 3 · hold", desc: "No reps in reserve last time, and a dumbbell step that is too large. The engine says hold; nothing increases and no load is filled in.",
+      plan: function () { var d = ref(31, 22.5, 10, "09"); return { rows: block("goblet", 3, { decision: "keep", reason: "HOLD", reps: 10, rest: 90, last: ref(21, 20, 10, "09"), heaviest: ref(22, 22.5, 8, "02") }).concat(block("dbrow", 3, { decision: "keep", reason: "HOLD", reps: 10, rest: 90, last: d, heaviest: d })) }; } },
+    rest: { name: "Your rest, your choice", tag: "ES 4 · chosen rest", desc: "Choose your rest in Focus or Quick Log. It holds for the rest of the workout; the plan’s value stays visible.",
+      plan: function () { return { rows: block("floor", 3, { decision: "clarify", reason: "NO_HISTORY", reps: 10, rest: 90 }).concat(block("wraise", 2, { decision: "clarify", reason: "NO_HISTORY", reps: 10, rest: 60 })) }; } },
+    pain: { name: "Pain stops suggestions", tag: "ES 5 · pain", desc: "Mark pain on an exercise: its suggestion disappears, even one already shown. Saved sets stay exactly as logged.",
+      plan: function () { var b = ref(41, 70, 5, "10"), c = ref(51, 55, 10, "10"); return { rows: block("bench", 3, { decision: "keep", reason: "HOLD", reps: 5, rest: 150, last: b, heaviest: b }).concat(block("row", 3, { decision: "keep", reason: "HOLD", reps: 10, rest: 90, last: c, heaviest: c })) }; } },
+    setup: { name: "New setup", tag: "ES 6 · new setup", otherSetup: xid(1), desc: "Last time the floor press was on setup A (12 kg per hand × 8). Today it is on setup B: each set keeps the plan’s 10 reps, the load stays open and no setup A reference is shown. After you finish, the next session uses only your setup B sets.",
+      plan: function () { return { rows: block("floor", 3, { decision: "clarify", reason: "NO_HISTORY", reps: 10, rest: 90, setup: SETUP_B }) }; } },
+    last6: { name: "Last set 6, target 8", tag: "ES 7 · last 6, target 8", desc: "Last time: 12 kg per hand × 8, then × 6; the third set was not confirmed. Set 1 keeps 8, set 2 gets 6, set 3 keeps the plan’s 10. The last set is shown on its own line and does not set the target.",
+      plan: function () { var l = ref(62, 12, 6, "10"), o = { decision: "keep", reason: "HOLD", rest: 90, last: l, heaviest: l };
+        return { rows: [8, 6, 10].map(function (n, i) { return prow("floor", "work", i + 1, Object.assign({}, o, { reps: n })); }) }; } },
+  };
+  function guidedReady() { var a = S.a; return !!(a.goal && a.level && a.kit && a.time && (a.time < 30 || a.area)); }
+  function guidedPlan(over) {
+    var a = Object.assign({ goal: "Build muscle", level: "I know the basics", kit: "Dumbbells only", time: 45, area: "Chest" }, S.a.goal ? S.a : {}, over || {}), k = KIT.indexOf(a.kit), area = a.time >= 30 ? a.area : null;
+    var first = { Chest: "push", Back: "pull", Legs: "squat", Core: "core" }[area] || "squat";
+    var order = first === "squat" ? ["squat", "lunge", "pull", "push"] : [first, "squat", "pull", "push", "core"].filter(function (p, i, l) { return l.indexOf(p) === i; });
+    var count = a.time < 30 || a.level === "Just starting" || a.time < 45 ? 3 : 4;
+    var sets = a.time < 30 || a.level === "Just starting" || a.goal === "Get into a routine" ? 2 : 3;
+    var reps = a.goal === "Build strength" && a.level !== "Just starting" ? 6 : a.goal === "Build muscle" ? 10 : 8;
+    var rest = a.goal === "Build strength" ? 150 : a.goal === "Build muscle" ? 90 : 75;
+    var rows = [];
+    order.slice(0, count).forEach(function (p) {
+      var key = EQUIV[p][k < 0 ? 2 : k];
+      rows = rows.concat(block(key, sets, { decision: "clarify", reason: EX[key].basis === "unknown" ? "CHECK_SETUP" : "NO_HISTORY", reps: p === "core" ? 6 : reps, rest: rest }));
+    });
+    return { rows: rows };
+  }
+  // Demo 3.1: only the same work position counts (Backend 35ce30d, CTO item 134); setup must match too.
+  // Next suggestion, per Backend 1df82e0 (docs/TRAINING_V1.md "Next workout suggestion", tests/fixtures/training-v1-next.json):
+  // only server-confirmed sets from finished workouts count. Per work position, the target is the confirmed reps at the
+  // same position in the most recent comparable workout; without a unique match, the draft target (35ce30d).
+  // Always capped at the draft target (no automatic increase). kg stays open even on HOLD.
+  // last is shown once when it is also the heaviest; heaviest never selects reps. Varied loads → MIXED_LOAD.
+  function lastDone() { for (var i = S.done.length - 1; i >= 0; i--) if (S.done[i].sets && S.done[i].sets.some(function (s) { return s.set_role === "work"; })) return S.done[i]; return null; }
+  function asRef(s) { return { set_id: s.set_id, workout_id: s.workout_id, reps: s.actual.reps, weight_kg: s.actual.weight_kg, logged_at: s.logged_at }; }
+  function nextPlan() {
+    var src = lastDone(); if (!src) return null;
+    var rows = [];
+    var draft = {};
+    src.plan.forEach(function (g) {
+      var e = BY_ID[g.x], setup = g.s || e.setup, work = [], all = [], known = e.basis !== "unknown";
+      var comp = function (s) { return s.exercise_id === g.x && s.set_role === "work" && setupOf(s) === setup && (!known || s.actual.load_basis === e.basis); };
+      for (var i = S.done.length - 1; i >= 0 && !work.length; i--) work = (S.done[i].sets || []).filter(comp);
+      S.done.forEach(function (d) { (d.sets || []).forEach(function (s) { if (comp(s)) all.push(s); }); });
+      var o = { reps: g.reps, rest: g.rest, decision: "clarify", reason: known ? "NO_HISTORY" : "CHECK_SETUP", setup: setup };
+      if (work.length && known) {
+        var last = work[work.length - 1], top = last;
+        if (e.basis !== "bodyweight") all.forEach(function (s) { if (s.actual.weight_kg > top.actual.weight_kg) top = s; });
+        var mixed = work.some(function (s) { return s.actual.weight_kg !== work[0].actual.weight_kg; });
+        o.last = asRef(last); o.heaviest = e.basis === "bodyweight" ? null : asRef(top);
+        o.decision = mixed ? "clarify" : "keep"; o.reason = mixed ? "MIXED_LOAD" : "HOLD";
+      } else if (work.length) { o.last = asRef(work[work.length - 1]); }
+      draft[g.x] = g.reps;
+      for (var k = 0; k < g.work; k++) {
+        // Only a unique confirmed set at the same work position can lower the target; uniform other sets never stand in.
+        var at = work.filter(function (s) { return s.set_position === k + 1; });
+        var row = prow(e.key, "work", k + 1, Object.assign({}, o, { reps: !pain[g.x] && known && at.length === 1 ? Math.min(g.reps, at[0].actual.reps) : g.reps }));
+        // An active local pain note hides the suggestion in this preview only. History stays as confirmed, and
+        // starting a workout clears the note first, so it never reaches the plan that is sent.
+        if (pain[g.x]) row.pain_hidden = true;
+        rows.push(row);
+      }
+    });
+    return { rows: rows, from: src, draft: draft };
+  }
+  // Coach (simulated, demo 4): three choices built by the same rules as Guided and Next session. No AI, nothing is sent.
+  var COACH = [["Next session", "Your plan, from your confirmed sets"], ["Short · 20 min", "Fewer exercises, two sets each"], ["Lower body", "Squat and lunge first"]];
+  function coachPlan(k) { return k === 0 ? (lastDone() ? nextPlan() : guidedPlan()) : guidedPlan(k === 1 ? { time: 20 } : { area: "Legs", time: 45 }); }
+  function planFor(id) {
+    var c = /^coach(\d)$/.exec(id || ""), k = c ? Number(c[1]) : -1;
+    var p = c ? coachPlan(k) : id === "guided" ? guidedPlan() : id === "next" ? nextPlan() : CASES[id].plan();
+    p.name = c ? (k === 0 ? (lastDone() ? "Session " + (workoutsDone() + 1) : "Your first session") : "Coach · " + COACH[k][0]) : id === "guided" ? "Your first session" : id === "next" ? "Session " + (workoutsDone() + 1) : CASES[id].name; return p;
+  }
+  function workoutsDone() { return S.done.filter(function (d) { return d.sets.some(function (x) { return x.set_role === "work"; }); }).length; }
+
+  // ------------------------------------------------------------------ state
+  function fresh(keep) {
+    return Object.assign({ v: 4, theme: "light", motion: "system", speed: 10, scenario: "guided", screen: "guided", gstep: 0, account: false,
+      a: { goal: null, level: null, kit: null, time: null, area: null },
+      w: null, rows: {}, drafts: {}, cur: 0, restPick: null, rest: null, restFor: {}, hapticFor: {}, startedAt: null, finishedAt: null,
+      xp: 0, xpDays: [], award: 0, done: [], pref: "guided" }, keep || {});
+  }
+  // Demo 4: Demo athlete A opens as a returning athlete, signed in on Dashboard, with three synthetic finished workouts
+  // (7, 9 and 11 Dec) that follow A's Guided answers. They are labelled synthetic and only live in this browser.
+  // Demo athlete B starts as a new athlete in Guided. The lab button "Start A as a new athlete" gives A no history.
+  var SEED_A = { goal: "Build muscle", level: "I know the basics", kit: "Full gym", time: 45, area: "Chest" };
+  function seedId(p, n) { return p + "000000-0000-4000-8000-" + String(n).padStart(12, "0"); }
+  function seedWorkout(n, day, list) {
+    var wid = seedId("93", n), sets = [], plan = [], c = 0;
+    list.forEach(function (e) {
+      var ex = EX[e[0]], target = e[0] === "deadbug" ? 6 : 10;
+      plan.push({ x: ex.id, s: ex.setup, work: e[1].length, reps: target, rest: 90 });
+      e[1].forEach(function (v, i) {
+        c += 1;
+        sets.push({ planned_set_id: seedId("91", n * 100 + c), exercise_id: ex.id, setup_id: ex.setup, set_role: "work", set_position: i + 1, target_reps: target,
+          actual: { set_role: "work", load_basis: ex.basis, weight_kg: ex.basis === "bodyweight" ? null : v[0], reps: v[1], rpe: null },
+          set_id: seedId("92", n * 100 + c), workout_id: wid, logged_at: day + "T17:" + String(10 + c).padStart(2, "0") + ":00Z", other: false, kept: false });
+      });
+    });
+    return { workout_id: wid, name: "Session " + n, day: day, saved: sets.length, open: 0, xp: 100, mins: 44 + n, sets: sets, plan: plan, seeded: true };
+  }
+  function seeded(keep) {
+    var x3 = function (a) { return [a, a, a]; };
+    var done = [
+      seedWorkout(1, "2026-12-07", [["bench", [[50, 10], [50, 10], [50, 9]]], ["squat", x3([60, 10])], ["dbrow", x3([12, 10])], ["deadbug", x3([null, 6])]]),
+      seedWorkout(2, "2026-12-09", [["bench", x3([50, 10])], ["squat", [[65, 10], [65, 10], [65, 9]]], ["dbrow", x3([12, 10])], ["deadbug", x3([null, 6])]]),
+      seedWorkout(3, "2026-12-11", [["bench", [[55, 10], [55, 9], [55, 8]]], ["squat", x3([65, 10])], ["dbrow", [[14, 10], [14, 10], [14, 9]]], ["deadbug", x3([null, 6])]])
+    ];
+    return fresh(Object.assign({ screen: "dashboard", scenario: "next", pref: "next", gstep: 6, a: Object.assign({}, SEED_A),
+      xp: 300, xpDays: ["2026-12-07", "2026-12-09", "2026-12-11"], done: done }, keep || {}));
+  }
+  function initial(keep) { return API.owner === "demo-a" ? seeded(keep) : fresh(keep); }
+  // Durable device storage (demo 3): localStorage, one UI state per demo user ("niso-portfolio4-ui-v4:<owner>"), lab prefs apart.
+  // Pending Log attempts are written only by Mobile's resume.js ("niso-portfolio4-pending:<owner>"). The lab can make this
+  // device storage fail; the app then says so plainly and sends nothing it could not store first.
+  var DEV = {
+    fault: false,
+    get: function (k) { return localStorage.getItem(k); },
+    set: function (k, v) { if (DEV.fault) throw new Error("Device storage is full"); localStorage.setItem(k, v); },
+    remove: function (k) { if (DEV.fault) throw new Error("Device storage is full"); localStorage.removeItem(k); },
+  };
+  var storageBad = false;
+  function load(key) { try { return JSON.parse(DEV.get(key) || "null"); } catch (e) { storageBad = true; return null; } }
+  function store(key, v) { try { DEV.set(key, JSON.stringify(v)); } catch (e) { if (!storageBad) { storageBad = true; setTimeout(renderSafe, 0); } } }
+  function prefsOf(x) { return { theme: x.theme, motion: x.motion, speed: x.speed }; }
+  function loadUser() { var u = load(uiKey()); if (!u || u.v !== 4) u = initial(); return Object.assign(u, load(PREF_KEY) || {}); }
+  var S = loadUser();
+  var pain = {}, skip = {};                        // exercise_id → true, page memory only (never stored or sent)
+  var epoch = 0, paused = false, switching = false, pausedCount = 0;
+  function save() { store(uiKey(), S); store(PREF_KEY, prefsOf(S)); }
+
+  // Pending Log attempts: Mobile's resume.js is the only writer (one instance per verified sign-in).
+  // P is page memory for display only: planned_set_id → { actual, state, note, server, mine }.
+  var LOG = null, P = {};
+  function openLog() {
+    try { LOG = window.NISOResume.create({ owner: API.owner, storage: DEV, api: API, now: Date.now }); }
+    catch (e) { LOG = null; storageBad = true; }
+    P = {};
+    if (LOG) { if (LOG.storageError) storageBad = true; LOG.list().forEach(function (a) { P[a.planned_set_id] = { actual: a.actual, state: "checking", workout_id: a.workout_id }; }); }
+  }
+
+  var sysReduce = matchMedia("(prefers-reduced-motion: reduce)");
+  function reduced() { return S.motion === "reduce" || (S.motion === "system" && sysReduce.matches); }
+  function applyPrefs() {
+    root.dataset.theme = S.theme; root.dataset.motion = reduced() ? "reduce" : "full";
+    document.querySelectorAll("[data-theme-btn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.themeBtn === S.theme)); });
+    document.querySelectorAll("[data-motion-btn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.motionBtn === S.motion)); });
+    document.querySelectorAll("[data-speed-btn]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.speedBtn) === S.speed)); });
+    document.querySelectorAll("[data-scenario]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.scenario === S.scenario)); });
+    document.querySelectorAll("[data-fault]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.fault === API.getFault())); });
+    document.querySelectorAll("[data-storage]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.storage === "fail") === DEV.fault)); });
+  }
+
+  // ------------------------------------------------------------------ helpers
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function kgText(kg) { return (Math.round(kg * 100) / 100).toLocaleString("en-GB") + " kg"; }
+  function loadText(basis, kg) { return basis === "bodyweight" ? "Bodyweight" : kg == null ? "Load open" : kgText(kg) + (basis === "external_per_hand" ? " per hand" : ""); }
+  function actualText(a) { return loadText(a.load_basis, a.weight_kg) + " × " + a.reps; }
+  function inline(t) { return t.replace(/^Bodyweight/, "bodyweight"); }
+  function dayText(iso) { var d = new Date(iso); return d.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]; }
+  function dayWord(day) { return !day || day === TODAY ? "today" : dayText(day + "T12:00:00Z"); }
+  function clock(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 40); }
+  function sameActual(a, b) { return !!a && !!b && a.set_role === b.set_role && a.load_basis === b.load_basis && a.weight_kg === b.weight_kg && a.reps === b.reps && a.rpe === b.rpe; }
+  function icon(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var I = { left: "M15 6l-6 6 6 6", right: "M9 6l6 6-6 6", check: "M5 12.5l4.5 4.5L19 7.5", x: "M6 6l12 12M18 6L6 18", bolt: "M13 3L5 14h6l-1 7 8-11h-6z", warn: "M12 4l9 16H3zM12 10v4M12 17.5v.01", info: "M12 8v.01M11 12h1v5h1",
+    home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", train: "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12", history: "M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+    progress: "M4 20V10M10 20V4M16 20v-7M2 20h20", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.4-4 4.4-6 8-6s6.6 2 8 6",
+    coach: "M4 5h16v11H10l-5 4v-4H4z", arena: "M5 21V4M5 4h12l-2.5 4 2.5 4H5" };
+  var traceList = document.getElementById("nx-trace");
+  function traceLine(text, kind) {
+    if (!traceList) return;
+    var li = document.createElement("li"); li.className = kind || ""; li.textContent = text;
+    traceList.insertBefore(li, traceList.firstChild);
+    while (traceList.children.length > 16) traceList.removeChild(traceList.lastChild);
+  }
+  API.onTrace(function (e) {
+    if (e.note) traceLine(e.note, "note");
+    else traceLine(e.method + " " + e.path.replace(/\/api\/v1\/workouts\/[0-9a-f-]{36}/, "…/wk").replace(/planned-sets\/([0-9a-f]{8})[0-9a-f-]{28}/, "ps/$1") + " → " + e.status + (e.body && e.body.code ? " " + e.body.code : e.body && e.body.status ? " " + e.body.status : ""), e.status === 200 || e.status === 201 ? "ok" : "bad");
+    applyPrefs();
+  });
+  function haptic() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* not on iOS Safari */ } traceLine("Haptic · one, for a fresh confirmed save", "note"); }
+
+  // ------------------------------------------------------------------ rows
+  function rows() { return S.w ? S.w.rows : []; }
+  function byId(psid) { return rows().filter(function (r) { return r.planned_set_id === psid; })[0]; }
+  function exercises() { var out = []; rows().forEach(function (r) { if (out.indexOf(r.exercise_id) < 0) out.push(r.exercise_id); }); return out; }
+  function rowsOf(xid) { return rows().filter(function (r) { return r.exercise_id === xid; }); }
+  /** unread · unknown · open · sending · checking · unsure · unconfirmed · saved · check · removed */
+  function st(r) { var p = P[r.planned_set_id]; if (p) return p.state; var s = S.rows[r.planned_set_id]; return s ? s.state : "unread"; }
+  function settled(r) { var s = st(r); return s === "saved" || s === "removed"; }
+  function currentRow(xid) { if (skip[xid]) return null; return rowsOf(xid).filter(function (r) { return !settled(r); })[0] || null; }
+  function savedOf(xid) { return rowsOf(xid).filter(function (r) { return st(r) === "saved"; }); }
+  function busy() { return Object.keys(P).length > 0 || rows().some(function (r) { return st(r) === "unread"; }); }   // a stored attempt must be resolved before Finish
+  function inProgress() { return !!(S.w && !S.finishedAt); }
+
+  function draft(r) {
+    var d = S.drafts[r.planned_set_id];
+    if (d) return d;
+    var x = r.exercise_id, prev = savedOf(x).filter(function (y) { return y.set_role === r.set_role; }).slice(-1)[0], prevA = prev && S.rows[prev.planned_set_id].actual;
+    var basis = r.load_basis !== "unknown" ? r.load_basis : prevA ? prevA.load_basis : null, kg = null;
+    // History never fills the first load. After a confirmed Log today, the next set of the same role starts from it.
+    if (!pain[x] && basis !== "bodyweight" && prevA && prevA.weight_kg !== null) kg = prevA.weight_kg;
+    return { kg: kg, reps: r.target_reps, basis: basis, from: kg !== null ? "last" : "" };
+  }
+  function canLog(r, d) { return !!d.basis && Number.isInteger(d.reps) && d.reps >= 1 && (d.basis === "bodyweight" || d.kg != null); }
+  function actualOf(r, d) { return { set_role: r.set_role, load_basis: d.basis, weight_kg: d.basis === "bodyweight" ? null : d.kg, reps: d.reps, rpe: null }; }
+  function logLabel(r, d) {
+    var s = st(r);
+    if (s === "unread") return "Checking status…";
+    if (s === "unknown") return "Status unknown";
+    if (!d.basis) return "Choose how you load it";
+    if (d.basis !== "bodyweight" && d.kg == null) return "Choose a load";
+    return "Log " + (r.set_role === "warmup" ? "warm-up " : "") + inline(actualText(actualOf(r, d)));
+  }
+
+  // ------------------------------------------------------------------ the Log contract, through Mobile's resume.js
+  /** GET before any new sending: every row's status is read when a workout opens, resumes, returns from sign-in or
+      the browser is reopened. A row with a stored attempt is checked through resume.js, which never sends on its own. */
+  function syncAll() {
+    var my = epoch, wid = S.w && S.w.workout_id;
+    rows().forEach(function (r) {
+      var psid = r.planned_set_id;
+      if (P[psid]) { if (P[psid].state !== "check") P[psid].state = "checking"; if (LOG) run(psid, LOG.check(psid), "check"); return; }
+      var cur = S.rows[psid];
+      if (cur && cur.state === "removed") return;
+      if (!cur || cur.state !== "saved") { delete S.rows[psid]; }
+      API.getPlannedSet(wid, psid).then(function (res) {
+        if (my !== epoch || !S.w || S.w.workout_id !== wid || P[psid]) return;
+        if (res.status === 401) return pause();
+        var b = res.body || {};
+        if (res.status === 404) S.rows[psid] = { state: "removed", note: "This set isn’t available." };
+        else if (res.status !== 200) S.rows[psid] = { state: "unknown" };
+        else if (b.status === "logged") S.rows[psid] = { state: "saved", actual: b.actual, set_id: b.set_id, revision: b.revision, logged_at: b.logged_at, kept: !!(cur && cur.kept), synced: !(cur && cur.state === "saved" && !cur.synced) };
+        else if (b.status === "deleted") S.rows[psid] = { state: "removed", note: "Removed elsewhere. It won’t be added back." };
+        else S.rows[psid] = { state: "open" };
+        save(); renderSafe();
+      }, function () { if (my !== epoch) return; S.rows[psid] = { state: "unknown" }; save(); renderSafe(); });
+    });
+    save(); renderSafe();
+  }
+  /** One explicit Log: resume.js stores the attempt first (UUID, version, actual); only then is it sent. */
+  function logRow(r) {
+    var psid = r.planned_set_id;
+    if (paused || P[psid] || st(r) !== "open") return;
+    var d = draft(r); if (!canLog(r, d)) return;
+    var att = null;
+    if (LOG && !storageBad) { try { att = LOG.freeze({ log_request_id: API.uuid(), workout_id: S.w.workout_id, planned_set_id: psid, plan_version: S.w.plan_version, actual: actualOf(r, d) }); } catch (e) { att = null; } }
+    if (!att) {
+      storageBad = true;
+      S.rows[psid] = { state: "open", note: "Not sent. This device couldn’t store the set first, so nothing was sent. Your values are still here." };
+      renderSafe(); say("Not sent. This device couldn’t store the set."); return;
+    }
+    P[psid] = { actual: att.actual, state: "sending" };
+    renderFocus(); say("Saving " + inline(actualText(att.actual)) + ".");
+    run(psid, LOG.send(psid), "send");
+  }
+  function run(psid, promise, action) {
+    var my = epoch, inst = LOG;
+    promise.then(function (res) { if (my === epoch && inst === LOG) outcome(psid, res || { kind: "unknown" }, action); },
+      function () { if (my === epoch && inst === LOG) outcome(psid, { kind: "unknown" }, action); });
+  }
+  function outcome(psid, res, action) {
+    var p = P[psid];
+    if (res.kind === "stale" || res.kind === "refused") { renderSafe(); return; }
+    if (res.kind === "signedout") return pause();
+    if (res.kind === "saved") return confirm(psid, res.row, res.via, res.fresh, action === "keep");
+    if (res.kind === "retryable") { if (p) { p.state = "unconfirmed"; p.note = "Not saved yet."; } renderSafe(); say("Not saved yet. You can send the same set again."); return; }
+    if (res.kind === "conflict" || res.kind === "changed") {
+      if (p) { p.state = "check"; p.server = res.server; p.mine = res.mine; p.working = false; }
+      renderSafe(); say(res.kind === "changed" ? "The saved values changed again. Compare once more." : "Needs a check: another device saved " + inline(actualText(res.server.actual)) + "."); return;
+    }
+    if (res.kind === "removed") return settle(psid, { state: "removed", note: res.deleted ? "Removed elsewhere. It won’t be added back." : "This set isn’t available." });
+    if (res.kind === "reload") return settle(psid, { state: "open", note: "The plan changed or this workout was closed. Nothing was saved; reload the plan." }, "Not saved.");
+    if (res.kind === "invalid") return settle(psid, { state: "open", note: "Not saved. Check the values and log again." });
+    // unknown: lost reply, 503, empty answer, or device storage trouble. Keep the attempt; a GET is always safe.
+    if (res.storageError) storageBad = true;
+    if (p) {
+      p.working = false;
+      if ((action === "send" || action === "retry") && !res.storageError && LOG) { p.state = "checking"; renderSafe(); run(psid, LOG.check(psid), "check"); return; }
+      if (p.state !== "check") p.state = "unsure";
+    }
+    renderSafe(); say("No answer. The status of this set is unknown.");
+  }
+  function settle(psid, row, msg) { delete P[psid]; S.rows[psid] = row; save(); renderSafe(); say(msg || row.note); }
+  /** via (resume.js): "post" = direct answer to this tap, "get-after-tap" = a GET confirming this tap, "resume" = reopened,
+      another sync or Keep server. Haptic only when fresh (first direct 201); rest once, only after this tap. */
+  function confirm(psid, b, via, fresh, kept) {
+    var r = byId(psid), tapped = via === "post" || via === "get-after-tap";
+    delete P[psid];
+    S.rows[psid] = { state: "saved", actual: b.actual, set_id: b.set_id, revision: b.revision, logged_at: b.logged_at, kept: !!kept };
+    delete S.drafts[psid];
+    if (r && fresh && !S.hapticFor[psid]) { S.hapticFor[psid] = true; haptic(); }
+    if (r && tapped && !kept && r.set_role === "work" && !S.restFor[psid]) startRest(r, b.logged_at);
+    save();
+    if (kept) say("Kept " + inline(actualText(b.actual)) + ".");
+    if (S.screen === "focus" && r) afterConfirm(r, tapped && !kept); else renderSafe();
+  }
+  function storedPending() { try { return Object.keys(JSON.parse(DEV.get("niso-portfolio4-pending:" + API.owner) || "{}")).length; } catch (e) { return 0; } }
+  /** Account uncertain: hide everything. resume.js ends this instance; unconfirmed sets stay stored until the
+      original owner is back or the athlete removes them. */
+  function pause() { epoch += 1; paused = true; if (LOG) LOG.bump(); LOG = null; P = {}; pausedCount = storedPending(); save(); render(); }
+  function resume() {
+    API.setSignedIn(true); paused = false; switching = false;
+    openLog(); render(); if (S.w && !S.finishedAt) syncAll();
+  }
+  /** Lab: the other demo user on this device. Each has their own workout, History, XP, pending attempts and server. */
+  function switchUser(owner) {
+    save(); epoch += 1; if (LOG) LOG.bump(); LOG = null;
+    API.useOwner(owner); USER = userName(); var prefs = prefsOf(S);
+    S = Object.assign(loadUser(), prefs); pain = {}; skip = {}; paused = false; switching = false;
+    openLog(); save(); render(); if (S.w && !S.finishedAt) syncAll();
+    say("Signed in as " + USER + ".");
+  }
+  function otherUser() { return API.users.filter(function (u) { return u !== API.owner; })[0]; }
+  function resetDemo() {
+    epoch += 1; if (LOG) LOG.bump(); LOG = null;
+    var prefs = prefsOf(S); API.resetAll(); USER = userName();
+    S = initial(prefs); pain = {}; skip = {}; paused = false; switching = false; storageBad = false; save(); openLog();
+    if (traceList) traceList.innerHTML = ""; applyPrefs(); render(); say("Demo data reset on this device. " + USER + " is back to the synthetic starting history; " + userName("demo-b") + " starts fresh.");
+  }
+  function blankDemo() {
+    resetDemo(); S = fresh(prefsOf(S)); save(); render(); say("Demo data reset. " + USER + " starts as a new athlete: no history, 0 XP.");
+  }
+
+  // ------------------------------------------------------------------ rest (anchored to logged_at)
+  function startRest(r, loggedAt) {
+    S.restFor[r.planned_set_id] = true;            // once per set; a retry or reload never starts another
+    var plan = r.rest_seconds || 90, rest = { start: Date.parse(loggedAt) || Date.now(), total: S.restPick || plan, plan: plan };
+    if (rest.total - ((Date.now() - rest.start) / 1000) * S.speed > 0) S.rest = rest;   // an expired rest is skipped, never restarted from now
+  }
+  function restLeft() { return S.rest ? S.rest.total - ((Date.now() - S.rest.start) / 1000) * S.speed : 0; }
+  function restChooser(where) {
+    var plan = S.rest ? S.rest.plan : (currentAny() || {}).rest_seconds || 90;
+    return '<div class="nx-restpick" role="radiogroup" aria-label="Rest between sets' + (where ? ", " + where : "") + '">' +
+      [null, 60, 90, 120, 180].map(function (v) { return '<button type="button" role="radio" data-restpick="' + (v || "plan") + '" aria-checked="' + (S.restPick === v) + '">' + (v ? clock(v) : "Plan " + clock(plan)) + "</button>"; }).join("") + "</div>";
+  }
+  function currentAny() { var x = exercises()[S.cur]; return x ? currentRow(x) || rowsOf(x)[0] : null; }
+
+  // ------------------------------------------------------------------ shared UI
+  var lastKey = null;
+  function enter(key) { var c = key !== lastKey ? " jx-in" : ""; lastKey = key; return c; }
+  function head(tag, right) {
+    var steps = ["guided", "today", "focus", "complete"];
+    return '<header class="jx-head"><span class="jx-tag">' + tag + '</span><span class="jx-dots" aria-hidden="true">' +
+      steps.map(function (s) { return '<i class="' + (s === S.screen ? "on" : steps.indexOf(s) < steps.indexOf(S.screen) ? "past" : "") + '"></i>'; }).join("") + "</span>" + (right || "") + "</header>";
+  }
+  function stepper(field, label, value, opts) {
+    opts = opts || {};
+    var dis = opts.disabled ? " disabled" : "";
+    return '<div class="jx-step" data-field="' + field + '"><span class="jx-step-l" aria-hidden="true">' + label + "</span>" +
+      '<div class="jx-step-r"><button type="button" data-inc="-1" aria-label="' + esc(opts.name || "") + " " + label + ' less"' + dis + ">−</button>" +
+      '<input type="number" inputmode="decimal" aria-label="' + esc(opts.name || "") + " " + label + '" value="' + (value == null ? "" : value) + '" placeholder="' + (opts.ph || "–") + '"' + dis + ">" +
+      '<button type="button" data-inc="1" aria-label="' + esc(opts.name || "") + " " + label + ' more"' + dis + ">+</button></div></div>";
+  }
+  var LIMITS = { kg: [0, 1000, 2.5, false], reps: [1, 100, 1, true] };
+  function clean(f, raw) {
+    var L = LIMITS[f] || [0, 1000, 1, true];
+    if (raw === "" || raw == null || !isFinite(Number(raw))) return null;
+    var v = Math.min(L[1], Math.max(L[0], Number(raw)));
+    return L[3] ? Math.round(v) : Math.round(v * 100) / 100;
+  }
+  function bindSteppers(scope, onChange) {
+    scope.querySelectorAll(".jx-step[data-field]").forEach(function (box) {
+      var f = box.dataset.field, input = box.querySelector("input");
+      if (!input) return;
+      var L = LIMITS[f] || [0, 1000, 1, true];
+      input.min = L[0]; input.max = L[1]; input.step = L[3] ? 1 : "any";
+      if (L[3]) input.inputMode = "numeric";
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-inc]"); if (!b || b.disabled) return;
+        var cur = clean(f, input.value);
+        var v = clean(f, (cur == null ? (f === "kg" ? 0 : L[0]) : cur) + L[2] * Number(b.dataset.inc));
+        input.value = v; onChange(f, v);
+      });
+      input.addEventListener("input", function () { onChange(f, clean(f, input.value)); });
+      input.addEventListener("change", function () { var v = clean(f, input.value); input.value = v == null ? "" : v; onChange(f, v); });
+    });
+  }
+  function tabbar() {
+    return '<nav class="nx-tabs" aria-label="Main">' + [["dashboard", "Home", I.home], ["train", "Train", I.train], ["history", "History", I.history], ["performance", "Progress", I.progress], ["profile", "Profile", I.user]].map(function (t) {
+      return '<button type="button" data-tab="' + t[0] + '"' + (S.screen === t[0] ? ' aria-current="page"' : "") + ">" + icon(t[2]) + "<span>" + t[1] + "</span></button>";
+    }).join("") + "</nav>";
+  }
+  function topbar() {
+    return '<header class="nx-top"><span class="nx-mark">' + (B ? B.wordmark(15, "NISO") : "NISO") + '</span><button type="button" class="nx-avatar" data-act="account" aria-expanded="' + !!S.account + '" aria-label="Account, ' + USER + '">' + (NAMES[API.owner] || ["", "D"])[1] + '</button></header>' +
+      (S.account ? '<div class="nx-account" role="region" aria-label="Account"><b>' + USER + '</b><span>Signed in · synthetic demo account, nothing is sent anywhere. Kept on this device until you reset it.</span>' +
+        '<button type="button" class="jx-ghost" data-act="switchuser">Switch to ' + esc(userName(otherUser())) + "</button>" +
+        '' +
+        (S.confirmReset ? '<p class="jx-small">This removes both demo users’ workouts, History and XP on this device.</p><div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="resetdemo">Yes, reset demo data</button><button type="button" class="jx-link" data-act="keepdemo">Cancel</button></div>'
+          : '<button type="button" class="jx-link" data-act="askreset">Reset demo data</button>') + "</div>" : "");
+  }
+
+  // ------------------------------------------------------------------ Dashboard
+  var WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  function heroCard() {
+    if (inProgress()) {
+      var n = rows().filter(function (r) { return st(r) === "saved"; }).length, t = rows().length;
+      return '<section class="nx-hero"><span class="jx-tag jx-tag--inv">In progress</span><b>' + esc(S.w.name) + "</b><span>" + n + " of " + t + ' sets saved</span><button type="button" class="jx-cta" data-act="resume">Resume workout<span aria-hidden="true">→</span></button></section>';
+    }
+    var id = offered();
+    if (id) {
+      var p = planFor(id), g = planSummary(p.rows), n = id === "next" ? p.from.sets.length : 0;
+      return '<section class="nx-hero"><span class="jx-tag jx-tag--inv">' + (id === "next" ? "Next session" : "Today") + "</span><b>" + esc(p.name) + "</b><span>" +
+        (id === "next" ? "Built from " + n + (n === 1 ? " confirmed set · " : " confirmed sets · ") : "") + g.length + (g.length === 1 ? " exercise" : " exercises") + " · about " + minutes(p.rows) + " min</span>" +
+        '<div class="nx-hero-btns"><button type="button" class="jx-cta" data-act="startplan" data-plan="' + id + '">Start ' + esc(p.name) + '<span aria-hidden="true">→</span></button>' +
+        '<button type="button" class="jx-link nx-on-hero" data-act="seeplan" data-plan="' + id + '">See the plan</button></div></section>';
+    }
+    return '<section class="nx-hero"><span class="jx-tag jx-tag--inv">First step</span><b>Plan your first workout</b><span>A few questions, only the ones that change today.</span><button type="button" class="jx-cta" data-act="plan">Plan my workout<span aria-hidden="true">→</span></button></section>';
+  }
+  /** The plan the shell offers: the next suggestion after a confirmed workout, else the Guided plan once answered. */
+  function offered() { if (S.pref === "next" && lastDone()) return "next"; if (guidedReady()) return "guided"; return lastDone() ? "next" : null; }
+  function renderDashboard() {
+    var last = S.done[S.done.length - 1], doneDays = S.done.map(function (d) { return d.day; });
+    var week = WEEK.map(function (d, i) { var day = "2026-12-" + String(7 + i).padStart(2, "0"), on = doneDays.indexOf(day) >= 0, today = day === TODAY;
+      return '<li class="' + (on ? "on" : "") + (today ? " today" : "") + '"><small>' + d + "</small><b>" + (7 + i) + '</b><i aria-label="' + (on ? "Trained" : "No workout") + '"></i></li>'; }).join("");
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("dash") + '">' + topbar() +
+      '<h2 class="jx-h2" tabindex="-1">' + (S.done.length ? "Welcome back" : "Welcome") + "</h2>" + heroCard() +
+      '<section class="nx-panel" aria-label="This week"><div class="jx-row"><span class="jx-label">This week · 7–13 Dec</span><span class="jx-small">' + doneDays.filter(function (d, i, l) { return l.indexOf(d) === i; }).length + " of 7 days</span></div><ol class=\"nx-week\">" + week + "</ol></section>" +
+      rankPanel() +
+      '<section class="nx-panel" aria-label="Explore"><span class="jx-label">Explore NISO</span><div class="nx-tiles">' +
+        [["performance", "Progress", I.progress, "Chart and personal bests"], ["coach", "Coach", I.coach, "Simulated · plan a session"], ["arena", "Arena", I.arena, "Simulated · weekly cup"], ["profile", "Profile", I.user, "Rank, XP and settings"]].map(function (t) {
+          return '<button type="button" data-tab="' + t[0] + '">' + icon(t[2]) + "<b>" + t[1] + "</b><small>" + t[3] + "</small></button>"; }).join("") + "</div></section>" +
+      '<section class="nx-panel" aria-label="Last workout"><span class="jx-label">Last workout</span>' + (last ? "<b>" + esc(last.name) + '</b><span class="jx-small">' + last.saved + (last.saved === 1 ? " set saved · " : " sets saved · ") + last.mins + " min · " + dayWord(last.day) + '</span><button type="button" class="jx-link" data-tab="history">See it in History</button>' : '<span class="jx-p">No workouts yet. Your first one shows up here.</span>') + "</section>" +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+
+  // ------------------------------------------------------------------ Train
+  function renderTrain() {
+    var pid = offered(), plan = pid ? planFor(pid) : null;
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("train") + '">' + topbar() + '<h2 class="jx-h2" tabindex="-1">Train</h2>' +
+      (inProgress() ? '<section class="nx-panel nx-resume"><span class="jx-label">In progress</span><b>' + esc(S.w.name) + '</b><button type="button" class="jx-ghost" data-act="resume">Resume workout</button></section>' : "") +
+      (plan ? '<section class="nx-panel"><span class="jx-label">' + (pid === "next" ? "Next session · from your confirmed sets" : "Your plan") + "</span><b>" + esc(plan.name) + '</b><span class="jx-small">' + planSummary(plan.rows).map(function (g) { return BY_ID[g.x].name; }).join(" · ") + " · about " + minutes(plan.rows) + " min</span>" +
+          '<div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="seeplan" data-plan="' + pid + '"' + (inProgress() ? " disabled" : "") + '>Open plan</button><button type="button" class="jx-link" data-act="answers">Change my answers</button></div></section>'
+        : '<section class="nx-panel"><span class="jx-label">Your plan</span><b>No plan yet</b><span class="jx-small">Answer a few questions and NISO builds today’s session.</span><button type="button" class="jx-ghost" data-act="plan">Plan my workout</button></section>') +
+      '<section class="nx-panel" aria-label="Other ways to plan"><span class="jx-label">Other ways to plan</span><div class="nx-row-btns"><button type="button" class="jx-ghost" data-tab="coach">' + icon(I.coach) + 'Ask Coach (simulated)</button><button type="button" class="jx-ghost" data-act="plan">Plan with Guided</button></div></section>' +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+
+  // ------------------------------------------------------------------ History (only server-confirmed sets, exactly as logged)
+  function setText(s) {
+    return (s.set_role === "warmup" ? "W " : "") + actualText(s.actual) + (s.set_role === "work" && s.actual.reps !== s.target_reps ? " (plan " + s.target_reps + ")" : "") + (s.other ? " (other device)" : s.kept ? " (kept)" : "");
+  }
+  // One exercise in a plan list: targets per set when they differ (e.g. 8/10/10), "Last set" on its own line,
+  // then the reason. With differing targets the listed numbers are the explanation, so no reason line.
+  function groupItem(g, pre) {
+    var r = g.work[0], reps = g.work.map(function (y) { return y.target_reps; }), same = reps.every(function (v) { return v === reps[0]; });
+    var code = r.pain_hidden ? "PAIN_LOCAL" : r.reason_code;
+    // ES (msg_d01c2d189350): when the per-set targets are listed, no extra target line; one number only when all agree.
+    var why = !same && code === "HOLD" ? "" : reasonText(code, r);
+    return "<li><b>" + esc(BY_ID[g.x].name) + "</b><span>" + pre + (same ? g.work.length + " × " + esc(targetText(r)) : g.work.length + " sets · " + reps.join(", ") + " reps · " + (r.load_basis === "bodyweight" ? "bodyweight" : "load open")) + "</span><small>" + esc(refsText(r)) + "</small>" + (why ? "<small>" + esc(why) + "</small>" : "") + "</li>";
+  }
+  function nextList(p) {
+    return '<ul class="nx-next">' + planSummary(p.rows).map(function (g) {
+      return groupItem(g, "");
+    }).join("") + "</ul>";
+  }
+  function renderHistory() {
+    var p = lastDone() ? planFor("next") : null, hb = bests();
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("history") + '">' + topbar() + '<h2 class="jx-h2" tabindex="-1">History</h2>' +
+      (p ? '<section class="nx-panel" aria-label="Next session"><span class="jx-label">Next session · from your confirmed sets</span><b>' + esc(p.name) + "</b>" + nextList(p) +
+        '<span class="jx-small">Loads stay open until you choose them. History is shown, never filled in.</span>' +
+        '<div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="seeplan" data-plan="next"' + (inProgress() ? " disabled" : "") + '>Open plan</button></div></section>' : "") +
+      (S.done.length ? S.done.slice().reverse().map(function (d) {
+        var xs = []; d.sets.forEach(function (s) { if (xs.indexOf(s.exercise_id) < 0) xs.push(s.exercise_id); });
+        return '<section class="nx-panel nx-hist" aria-label="' + esc(d.name) + '"><div class="jx-row"><b>' + esc(d.name) + '</b><span class="jx-small">' + dayText((d.day || TODAY) + "T12:00:00Z") + " · " + d.mins + " min · " + (d.xp ? "+" + d.xp + " XP" : "0 XP") + "</span></div>" +
+          '<ul class="nx-done">' + xs.map(function (x) { return "<li><b>" + esc(BY_ID[x].name) + "</b><span>" + d.sets.filter(function (s) { return s.exercise_id === x; }).map(function (s) { return esc(setText(s)); }).join(" · ") + "</span></li>"; }).join("") + "</ul>" +
+          (hb.fresh[d.workout_id] || []).map(function (p) { return '<span class="nx-pbtag">' + esc(pbLine(p)) + "</span>"; }).join("") +
+          '<span class="jx-small">' + d.sets.length + (d.sets.length === 1 ? " set confirmed" : " sets confirmed") + (d.open ? " · " + d.open + " planned not logged" : "") + (d.seeded ? " · synthetic starting history" : "") + "</span></section>";
+      }).join("") : '<section class="nx-panel"><b>No workouts yet</b><span class="jx-p">Finished workouts show up here, exactly as logged.</span></section>') +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+
+  // ------------------------------------------------------------------ Guided (asks only what changes today)
+  var GQ = {
+    goal: { q: "What brings you here?", why: "Sets your rep range and how long you rest.", opts: ["Build strength", "Build muscle", "Get into a routine"] },
+    level: { q: "How familiar are you with lifting?", why: "Sets how many exercises we start with.", opts: ["Just starting", "I know the basics", "Experienced"] },
+    kit: { q: "What can you use today?", why: "Only exercises you can set up are suggested.", opts: ["Full gym", "Dumbbells only", "Bodyweight only"] },
+    time: { q: "How long do you have today?", why: "Decides how many exercises and sets fit.", opts: [20, 30, 45, 60] },
+    area: { q: "What should go first?", why: "It gets your freshest sets. The rest stays balanced.", opts: ["Chest", "Back", "Legs", "Core"] },
+  };
+  function gsteps() { var s = ["goal", "level", "kit", "time"]; if (S.a.time == null || S.a.time >= 30) s.push("area"); return s; }
+  function coachLine(key) {
+    var a = S.a;
+    if (key === "goal" && a.goal) return a.goal === "Build strength" ? "Fewer reps, longer rests." : a.goal === "Build muscle" ? "Moderate reps, steady rests." : "Easy to repeat, shorter rests.";
+    if (key === "level" && a.level) return a.level === "Just starting" ? "Three exercises you can set up on your own." : "Up to four exercises, depending on your time.";
+    if (key === "kit" && a.kit) return a.kit === "Bodyweight only" ? "No load to choose. Logging is reps only." : a.kit === "Dumbbells only" ? "Loads are per dumbbell where you hold two." : "Machines and free weights are in.";
+    if (key === "time" && a.time) return a.time < 30 ? "Under 30 minutes it’s one full-body round, so there’s nothing more to ask." : "One more question: what goes first.";
+    if (key === "area" && a.area) return a.area + " goes first.";
+    return "";
+  }
+  function renderGuided() {
+    var steps = gsteps(), st = S.gstep, html, total = steps.length;
+    if (st === 0) {
+      html = '<div class="jx-hero"><span class="jx-tag jx-tag--inv">NISO 1.0</span><b>Train.<br>Log once.</b><span>Synthetic demo · nothing is sent</span></div>' +
+        '<h2 class="jx-h2" tabindex="-1">Let’s plan today’s workout.</h2><p class="jx-p">A few questions, only the ones that change today’s session. You can change any answer later.</p>' +
+        '<div class="jx-grow"></div><button type="button" class="jx-cta" data-act="gnext">Start<span aria-hidden="true">→</span></button>';
+    } else if (st <= total) {
+      var key = steps[st - 1], g = GQ[key];
+      var body = '<div class="jx-opts' + (key === "time" ? " jx-opts--time" : "") + '" role="radiogroup" aria-label="' + esc(g.q) + '">' + g.opts.map(function (o) {
+        return key === "time" ? '<button type="button" role="radio" class="jx-pill" data-opt="' + o + '" aria-checked="' + (S.a.time === o) + '">' + o + "<small>min</small></button>"
+          : '<button type="button" role="radio" class="jx-choice" data-opt="' + esc(o) + '" aria-checked="' + (S.a[key] === o) + '">' + esc(o) + '<i aria-hidden="true"></i></button>';
+      }).join("") + "</div>";
+      html = '<h2 class="jx-h2" tabindex="-1">' + esc(g.q) + '</h2><p class="jx-p"><span class="nx-why">Why I ask</span> ' + esc(g.why) + "</p>" + body +
+        '<p class="jx-coach" aria-live="polite">' + esc(coachLine(key) || "Choose an option to see how it shapes today.") + "</p>" +
+        '<div class="jx-grow"></div><button type="button" class="jx-cta" data-act="gnext"' + (S.a[key] != null ? "" : " disabled") + ">" + (st === total ? "See my answers" : "Continue") + '<span aria-hidden="true">→</span></button>';
+    } else {
+      var label = { goal: "Goal", level: "Experience", kit: "Equipment", time: "Time today", area: "Goes first" };
+      html = '<h2 class="jx-h2" tabindex="-1">Here’s what I’ll use</h2><p class="jx-p">Tap an answer to change it.</p><ul class="jx-sum">' +
+        ["goal", "level", "kit", "time", "area"].map(function (k) {
+          var i = steps.indexOf(k);
+          if (i < 0) return '<li><div class="nx-sum-skip"><small>' + label[k] + "</small><b>Full body</b><span>Not asked under 30 min</span></div></li>";
+          return '<li><button type="button" data-goto="' + (i + 1) + '"><small>' + label[k] + "</small><b>" + esc(k === "time" ? S.a.time + " min" : S.a[k]) + "</b><span>Change</span></button></li>";
+        }).join("") + "</ul>" +
+        '<div class="jx-grow"></div><button type="button" class="jx-cta" data-act="gdone">Build my session<span aria-hidden="true">→</span></button>';
+    }
+    var back = '<button type="button" class="jx-back" data-act="gback" aria-label="' + (st === 0 ? "Back to Dashboard" : "Back") + '">' + icon(I.left) + "</button>";
+    var tag = st === 0 ? "Guided" : st <= total ? "Guided · " + st + " of " + total : "Guided · summary";
+    app.innerHTML = '<div class="jx-screen' + enter("g" + st + "/" + total) + '">' + head(tag, back) +
+      '<div class="jx-meter" aria-hidden="true"><i style="width:' + (Math.min(st, total + 1) / (total + 1)) * 100 + '%"></i></div>' + html + "</div>";
+  }
+
+  // ------------------------------------------------------------------ Today
+  function planSummary(list) {
+    var out = [];
+    list.forEach(function (r) { var g = out.filter(function (x) { return x.x === r.exercise_id; })[0]; if (!g) out.push(g = { x: r.exercise_id, warm: 0, work: [] }); if (r.set_role === "warmup") g.warm += 1; else g.work.push(r); });
+    return out;
+  }
+  function minutes(list) { return Math.round(list.reduce(function (t, r) { return t + 40 + (r.rest_seconds || 30); }, 0) / 60) + 5; }
+  function targetText(r) {
+    if (r.pain_hidden) return r.target_reps + " reps · no suggestion";
+    if (r.load_basis === "bodyweight") return r.target_reps + " reps · bodyweight";
+    return r.target_reps + " reps · " + (r.load_basis === "unknown" ? "load type open" : "load open");
+  }
+  function refsText(r) {
+    if (!r.last && !r.heaviest) return "No history yet";
+    var same = r.last && r.heaviest && r.last.set_id === r.heaviest.set_id, out = [];
+    var f = function (x) { var kg = r.load_basis === "bodyweight" ? "bodyweight" : x.weight_kg == null ? "" : kgText(x.weight_kg) + (r.load_basis === "external_per_hand" ? " per hand" : r.load_basis === "external_total" ? " total" : "");
+      return x.reps + (x.reps === 1 ? " rep" : " reps") + (kg ? " · " + kg : ""); };
+    if (r.last) out.push("Last set: " + f(r.last) + (same && r.load_basis !== "bodyweight" ? " (also your heaviest)" : ""));
+    if (r.heaviest && !same) out.push("Heaviest: " + f(r.heaviest));
+    return out.join(" · ");
+  }
+  function renderToday() {
+    var plan = planFor(S.scenario), sc = CASES[S.scenario];
+    var groups = planSummary(plan.rows), sets = plan.rows.filter(function (r) { return r.set_role === "work"; }).length;
+    app.innerHTML = '<div class="jx-screen' + enter("today" + S.scenario) + '">' + head(sc ? sc.tag : "Today", sc ? '<button type="button" class="jx-back" data-act="totrain" aria-label="Back to Train">' : '<button type="button" class="jx-back" data-tab="dashboard" aria-label="Back to Dashboard">' + icon(I.left) + "</button>") +
+      '<div class="nx-today" style="view-transition-name:nx-plan"><span class="jr-badge">' + (sc ? "Lab case · synthetic history" : S.scenario === "next" || S.scenario === "coach0" && lastDone() ? "Built from your confirmed sets" : /^coach/.test(S.scenario) ? "Suggested by Coach · simulated" : "Built from your answers") + "</span>" +
+      '<h2 class="jx-h2" tabindex="-1">' + esc(plan.name) + "</h2>" +
+      '<span class="jr-line">' + groups.length + (groups.length === 1 ? " exercise · " : " exercises · ") + sets + (sets === 1 ? " working set" : " working sets") + " · about " + minutes(plan.rows) + " min</span>" +
+      (sc ? '<p class="nx-case">' + esc(sc.desc) + "</p>" : "") + "</div>" +
+      '<ol class="nx-plan">' + groups.map(function (g) {
+        var r = g.work[0];
+        return groupItem(g, g.warm ? "Warm-up, then " : "");
+      }).join("") + "</ol>" +
+      '<p class="jx-small">You log what you actually do. Targets stay visible; only the difference is edited.</p>' +
+      '<div class="jx-grow"></div>' + (inProgress() ? '<p class="jx-small">A workout is already in progress.</p><button type="button" class="jx-cta" data-act="resume">Resume ' + esc(S.w.name) + '<span aria-hidden="true">→</span></button>'
+        : '<button type="button" class="jx-cta" data-act="start"' + (paused ? " disabled" : "") + ">Start " + esc(plan.name) + '<span aria-hidden="true">→</span></button>') + "</div>";
+  }
+
+  // ------------------------------------------------------------------ Focus
+  var tick = null;
+  function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+  function segClass(r) { var s = st(r); return s === "saved" ? "on" : s === "check" ? "warn" : s === "removed" ? "gone" : P[r.planned_set_id] || s === "unread" ? "wait" : ""; }
+  function statusLine(r) {
+    var p = P[r.planned_set_id], s = S.rows[r.planned_set_id];
+    if (p) {
+      if (p.state === "sending") return '<p class="nx-save is-wait" role="status">Saving ' + esc(inline(actualText(p.actual))) + "…</p>";
+      if (p.state === "checking") return '<p class="nx-save is-wait" role="status">Checking whether ' + esc(inline(actualText(p.actual))) + " was saved…</p>";
+      if (p.state === "check") {
+        return '<div class="nx-check" role="status"><p><b>Needs a check.</b> Another device saved this set with other values. Nothing changes until you choose.</p>' +
+          '<dl><div><dt>Saved</dt><dd>' + esc(actualText(p.server.actual)) + "</dd></div><div><dt>Yours, not saved</dt><dd>" + esc(actualText(p.mine)) + "</dd></div></dl>" +
+          '<button type="button" class="jx-ghost" data-keep="' + r.planned_set_id + '"' + (p.working ? " disabled" : "") + ">Keep saved " + esc(inline(actualText(p.server.actual))) + "</button></div>";
+      }
+      if (p.state === "unsure") return '<div class="nx-save is-warn" role="status"><span>' + icon(I.warn) + "No answer. We don’t know yet if " + esc(inline(actualText(p.actual))) + ' was saved.</span><button type="button" class="jx-link" data-recheck="' + r.planned_set_id + '">Check again</button></div>';
+      return '<div class="nx-save is-warn" role="status"><span>' + icon(I.warn) + esc(p.note || "Not saved yet.") + "</span>" +
+        '<span class="nx-save-btns"><button type="button" class="jx-ghost" data-resend="' + r.planned_set_id + '">Send ' + esc(inline(actualText(p.actual))) + ' again</button><button type="button" class="jx-link" data-drop="' + r.planned_set_id + '">Edit instead</button></span></div>';
+    }
+    if (s && s.state === "check") {
+      return '<div class="nx-check" role="status"><p><b>Needs a check.</b> Another device saved this set with other values. Nothing changes until you choose.</p>' +
+        '<dl><div><dt>Saved</dt><dd>' + esc(actualText(s.server.actual)) + "</dd></div><div><dt>Yours, not saved</dt><dd>" + esc(actualText(s.mine)) + "</dd></div></dl>" +
+        '<button type="button" class="jx-ghost" data-keep="' + r.planned_set_id + '"' + (s.working ? " disabled" : "") + ">Keep saved " + esc(inline(actualText(s.server.actual))) + "</button></div>";
+    }
+    if (s && s.state === "unknown") return '<div class="nx-save is-warn" role="status"><span>' + icon(I.warn) + 'Couldn’t check this set yet.</span><button type="button" class="jx-link" data-sync>Check again</button></div>';
+    if (s && s.note) return '<p class="nx-note">' + esc(s.note) + "</p>";
+    return "";
+  }
+  function cardHtml(x, n) {
+    var e = BY_ID[x] || { name: "Exercise" }, list = rowsOf(x), r = currentRow(x), work = list.filter(function (y) { return y.set_role === "work"; });
+    var dots = '<span class="nx-dots" aria-hidden="true">' + list.map(function (y) { return '<i class="' + segClass(y) + (y === r ? " cur" : "") + '">' + (y.set_role === "warmup" ? "W" : "") + "</i>"; }).join("") + "</span>";
+    var gone = list.filter(function (y) { return st(y) === "removed"; }).map(function (y) { return S.rows[y.planned_set_id].note; })[0];
+    var savedTxt = savedOf(x).map(function (y) { var s = S.rows[y.planned_set_id]; return actualText(s.actual) + (s.synced ? " (other device)" : s.kept ? " (kept)" : ""); });
+    var html = '<li class="jf-card' + (r ? "" : " is-done") + '" data-n="' + n + '" data-x="' + x + '" aria-label="' + esc(e.name) + ", exercise " + (n + 1) + " of " + exercises().length + '">';
+    if (!r) {
+      html += '<p class="jf-setno">' + (skip[x] ? "Skipped · not logged" : "All sets saved") + (e.uni ? " · each side" : "") + "</p>" + dots + '<h2 class="jf-name">' + esc(e.name) + "</h2>" +
+        '<div class="jf-last" role="status"><small>Saved</small><b>' + esc(savedTxt.join(" · ") || "Nothing saved") + "</b></div>" + (gone ? '<p class="nx-note">' + esc(gone) + "</p>" : "");
+    } else {
+      var d = draft(r), state = st(r), lock = state !== "open", idx = work.indexOf(r);
+      var label = r.set_role === "warmup" ? "Warm-up" : "Set " + (idx + 1) + " of " + work.length;
+      var refR = r.last || r.heaviest ? r : list.filter(function (y) { return y.last || y.heaviest; })[0] || r;
+      var reason = pain[x] ? "PAIN_LOCAL" : r.reason_code;
+      var basis = r.load_basis === "unknown" ? '<div class="nx-basis" role="radiogroup" aria-label="How you load ' + esc(e.name) + '">' +
+        e.allowed.map(function (b) { return '<button type="button" role="radio" data-basis="' + b + '" aria-checked="' + (d.basis === b) + '"' + (lock ? " disabled" : "") + ">" + BASIS_NAME[b] + "</button>"; }).join("") + "</div>" : "";
+      var kgBox = d.basis === "bodyweight" ? '<div class="jx-step jx-step--bw"><span class="jx-step-l">Load</span><b>Bodyweight</b></div>'
+        : stepper("kg", d.basis === "external_per_hand" ? "kg per hand" : "kg", d.kg, { name: e.name, ph: "open", disabled: lock || !d.basis });
+      html += '<p class="jf-setno">' + label + (e.uni ? " · each side" : "") + "</p>" + dots + '<h2 class="jf-name">' + esc(e.name) + "</h2>" +
+        '<div class="nx-plan-line"><span><small>Plan</small><b>' + esc(pain[x] ? r.target_reps + " reps · no suggestion" : targetText(r)) + "</b></span>" +
+        '<span><small>History</small><b>' + esc(refsText(refR)) + "</b>" + (refR.last ? "<em>" + esc(dayText(refR.last.logged_at)) + "</em>" : "") + "</span></div>" +
+        '<p class="nx-reason' + (pain[x] ? " is-pain" : "") + '">' + icon(I.info) + "<span>" + esc(reasonText(reason, r)) + "</span></p>" +
+        basis + '<div class="jf-steps">' + kgBox + stepper("reps", "Reps", d.reps, { name: e.name, disabled: lock }) + "</div>" +
+        (d.from === "last" ? '<p class="jx-small nx-from">Load from your last saved set today.</p>' : "") +
+        '<button type="button" class="jf-log" data-log="' + r.planned_set_id + '"' + (lock || !canLog(r, d) || paused ? " disabled" : "") + ">" + icon(I.check) + "<span>" +
+        esc(state === "check" ? "Choose below first" : P[r.planned_set_id] ? "Saving…" : logLabel(r, d)) + "</span></button>" +
+        statusLine(r) + (gone ? '<p class="nx-note">' + esc(gone) + "</p>" : "");
+    }
+    html += '<div class="nx-card-foot"><button type="button" class="jx-link nx-pain" data-pain="' + x + '" aria-pressed="' + !!pain[x] + '">' + (pain[x] ? "Pain noted · undo" : "Something hurts?") + "</button>" +
+      (skip[x] ? '<button type="button" class="jx-link" data-skip="' + x + '">Undo skip</button>' : pain[x] && r ? '<button type="button" class="jx-ghost nx-skip" data-skip="' + x + '">Skip this exercise</button>' : "") +
+      (e.hints ? '<details class="nx-hints"><summary>Technique</summary><ul>' + e.hints.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ul></details>" : "") + "</div>" +
+      (pain[x] ? '<p class="jx-small">' + PAIN_SCOPE + " " + PAIN_TEMP + "</p>" : "");
+    return html + "</li>";
+  }
+  function renderFocus() {
+    if (!S.w) { S.screen = "train"; return render(); }
+    var exs = exercises(), all = exs.every(function (x) { return !currentRow(x); });
+    var saved = rows().filter(function (r) { return st(r) === "saved"; }).length, total = rows().filter(function (r) { return st(r) !== "removed"; }).length;
+    var segs = exs.map(function (x) { return '<span class="jf-seg-g">' + rowsOf(x).map(function (r) { return '<i class="' + segClass(r) + '"></i>'; }).join("") + "</span>"; }).join("");
+    app.innerHTML = '<div class="jx-screen jf' + enter("focus") + '">' +
+      '<header class="jf-top" style="view-transition-name:nx-plan"><button type="button" class="nx-leave" data-act="leave" aria-label="Back to Dashboard, the workout stays open">' + icon(I.left) + '</button><div><span class="jx-tag">' + esc(S.w.name) + '</span><b class="jf-time" data-elapsed>0:00</b></div>' +
+      '<span class="jf-count" aria-label="' + saved + " of " + total + ' sets saved"><b>' + saved + "</b>/" + total + "</span>" +
+      '<button type="button" class="jx-ghost jf-finish" data-act="finish"' + (busy() ? " disabled" : "") + ">" + (busy() ? "Wait…" : "Finish") + "</button></header>" +
+      '<div class="jf-seg" aria-hidden="true">' + segs + "</div>" +
+      '<ol class="jf-pager" id="jf-pager" aria-label="Exercises. Swipe or use the arrows to move between them.">' + exs.map(cardHtml).join("") + "</ol>" +
+      (exs.length > 1 ? '<div class="jf-nav"><button type="button" class="jx-round" data-fmove="-1" aria-label="Previous exercise">' + icon(I.left) + "</button>" +
+        '<span class="jr-dots" aria-hidden="true">' + exs.map(function (x, n) { return '<i class="' + (n === S.cur ? "on" : "") + (currentRow(x) ? "" : " done") + '"></i>'; }).join("") + "</span>" +
+        '<button type="button" class="jx-round" data-fmove="1" aria-label="Next exercise">' + icon(I.right) + "</button></div>" : "") +
+      restPanel() + '<div class="jx-grow"></div>' +
+      (all ? '<button type="button" class="jx-cta" data-act="complete"' + (busy() ? " disabled" : "") + '>Finish workout<span aria-hidden="true">→</span></button>'
+        : '<button type="button" class="jx-ghost jf-quick" data-act="quick">' + icon(I.bolt) + " Quick Log</button>") +
+      '<div class="jf-sheet" id="jf-sheet" hidden role="dialog" aria-modal="true" aria-label="Quick Log"></div></div>';
+    var pager = document.getElementById("jf-pager");
+    pager.scrollLeft = S.cur * pager.clientWidth;
+    requestAnimationFrame(function () { pager.scrollLeft = S.cur * pager.clientWidth; });
+    var t = null;
+    pager.addEventListener("scroll", function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        var n = Math.round(pager.scrollLeft / pager.clientWidth);
+        if (n === S.cur || !exs[n]) return;
+        S.cur = n; save();
+        app.querySelectorAll(".jf-nav .jr-dots i").forEach(function (d, k) { d.classList.toggle("on", k === n); });
+        say(BY_ID[exs[n]].name + ".");
+      }, 90);
+    });
+    pager.querySelectorAll(".jf-card").forEach(function (li) {
+      var r = currentRow(li.dataset.x); if (!r) return;
+      bindSteppers(li, function (f, v) {
+        var d = Object.assign({}, draft(r)); d[f] = v; d.from = ""; S.drafts[r.planned_set_id] = d; save();
+        var btn = li.querySelector(".jf-log"); if (!btn || st(r) !== "open") return;
+        btn.disabled = !canLog(r, d) || paused; btn.querySelector("span").textContent = logLabel(r, d);
+        var from = li.querySelector(".nx-from"); if (from) from.remove();
+      });
+    });
+    stopTick(); tick = setInterval(paintClock, 250); paintClock();
+  }
+  var DIAL = 2 * Math.PI * 44;
+  function restPanel() {
+    if (!S.rest) return "";
+    var x = exercises()[S.cur], next = x && currentRow(x), d = next && draft(next);
+    return '<section class="jf-rest" role="timer" aria-label="Rest" data-rest-box>' +
+      '<svg class="jf-dial" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="jf-dial-bg"/><circle cx="50" cy="50" r="44" class="jf-dial-fg" data-ring stroke-dasharray="' + DIAL.toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="jf-rest-c"><b data-left>' + clock(restLeft()) + '</b><small data-state>Rest</small></div>' +
+      '<div class="jf-rest-side"><p class="jf-next">' + (next ? "Next · " + esc(BY_ID[x].name) + ", " + esc(canLog(next, d) ? inline(actualText(actualOf(next, d))) : targetText(next)) : "Next · another exercise") + "</p>" +
+      '<div class="jf-rest-btns"><button type="button" data-rest="-15" aria-label="15 seconds less">−15</button><button type="button" data-rest="15" aria-label="15 seconds more">+15</button><button type="button" data-rest="skip">Skip</button></div></div>' +
+      '<div class="nx-rest-pick">' + restChooser() + "</div></section>";
+  }
+  function paintClock() {
+    if (S.screen !== "focus" || !S.w) return stopTick();
+    var el = app.querySelector("[data-elapsed]"); if (el && S.startedAt) el.textContent = clock((Date.now() - S.startedAt) / 1000);
+    var box = app.querySelector("[data-rest-box]"); if (!box || !S.rest) return;
+    var left = restLeft(), over = left <= 0;
+    box.querySelector("[data-left]").textContent = over ? "Go" : clock(left);
+    box.querySelector("[data-state]").textContent = over ? "Rest over" : "Rest";
+    box.classList.toggle("is-over", over);
+    box.querySelector("[data-ring]").setAttribute("stroke-dashoffset", (DIAL * (1 - Math.max(0, left) / S.rest.total)).toFixed(1));
+    if (over && -left > 60) { S.rest = null; save(); box.remove(); }
+  }
+  function moveTo(n, smooth) {
+    var pager = document.getElementById("jf-pager"); if (!pager) return;
+    n = Math.max(0, Math.min(exercises().length - 1, n)); S.cur = n; save();
+    pager.scrollTo({ left: n * pager.clientWidth, behavior: smooth && !reduced() ? "smooth" : "auto" });
+  }
+  function afterConfirm(r, fresh) {
+    var exs = exercises(), n = exs.indexOf(r && r.exercise_id), target = n;
+    if (fresh && n >= 0 && !currentRow(exs[n])) { for (var k = 1; k <= exs.length; k++) { var m = (n + k) % exs.length; if (currentRow(exs[m])) { target = m; break; } } }
+    if (n >= 0 && fresh) S.cur = n;
+    renderFocus();
+    if (!fresh) { say("Saved " + inline(actualText(S.rows[r.planned_set_id].actual)) + "."); return; }
+    var card = app.querySelector('.jf-card[data-n="' + n + '"]'); if (card) card.classList.add("is-logged");
+    var land = function () {
+      if (target !== n) moveTo(target, true);
+      var next = app.querySelector('.jf-card[data-n="' + target + '"] .jf-log:not([disabled])') || app.querySelector('[data-act="complete"]') || app.querySelector('[data-act="quick"]');
+      if (next) next.focus({ preventScroll: true });
+    };
+    if (target !== n && !reduced()) setTimeout(land, 420); else land();
+    say("Saved " + inline(actualText(S.rows[r.planned_set_id].actual)) + "." + (S.rest ? " Rest started." : "") + (target !== n ? " Next: " + BY_ID[exs[target]].name + "." : ""));
+  }
+  function quickSheet() {
+    var sheet = document.getElementById("jf-sheet");
+    sheet.innerHTML = '<div class="jf-sheet-in"><div class="jx-row"><b class="jx-h3">Quick Log</b><button type="button" class="jx-icon" data-act="qclose" aria-label="Close">' + icon(I.x) + "</button></div>" +
+      '<p class="jx-p">One tap logs exactly what each row shows. Rows without a load open the exercise instead.</p><ul class="jq-list">' +
+      exercises().map(function (x, n) {
+        var r = currentRow(x), name = BY_ID[x].name; if (!r) return "<li><span><b>" + esc(name) + "</b><small>All sets saved</small></span></li>";
+        var d = draft(r), ok = canLog(r, d) && st(r) === "open";
+        return "<li><span><b>" + esc(name) + "</b><small>" + (P[r.planned_set_id] ? "Saving…" : ok ? esc(actualText(actualOf(r, d))) : esc(logLabel(r, d))) + "</small></span>" +
+          (ok ? '<button type="button" class="jq-log" data-qlog="' + r.planned_set_id + '" aria-label="' + esc(logLabel(r, d)) + ", " + esc(name) + '">' + icon(I.check) + "</button>"
+            : '<button type="button" class="jq-open" data-qopen="' + n + '" aria-label="Open ' + esc(name) + '">Open</button>') + "</li>";
+      }).join("") + '</ul><p class="jx-label">Rest between sets</p>' + restChooser("Quick Log") + "</div>";
+    sheet.hidden = false;
+    sheet.querySelector('[data-act="qclose"]').focus();
+  }
+
+  // ------------------------------------------------------------------ Complete
+  function renderComplete() {
+    var savedRows = rows().filter(function (r) { return st(r) === "saved"; }), work = savedRows.filter(function (r) { return r.set_role === "work"; });
+    var mins = Math.max(1, Math.round(((S.finishedAt || Date.now()) - S.startedAt) / 60000)), award = S.award, open = rows().filter(function (r) { return !settled(r); }).length;
+    var pct = function (v) { return Math.min(100, (v / 2500) * 100); }, before = S.xp - award;
+    app.innerHTML = '<div class="jx-screen jc' + enter("done") + '">' +
+      '<div class="jc-hero"><span class="jc-mark" aria-hidden="true">' + icon(I.check) + '</span><div><span class="jx-tag jx-tag--inv">' + esc(S.w.name) + '</span><h2 class="jc-h" tabindex="-1">Workout complete</h2></div></div>' +
+      '<div class="jc-stats"><div><small>Time</small><b>' + mins + " min</b></div><div><small>Saved sets</small><b>" + savedRows.length + "</b></div><div><small>Exercises</small><b>" + exercises().filter(function (x) { return savedOf(x).length; }).length + "</b></div></div>" +
+      '<section class="jc-sec"><p class="jx-label">Saved, exactly as logged</p><ul class="nx-done">' + exercises().map(function (x) {
+        var s = savedOf(x); if (!s.length) return "";
+        return "<li><b>" + esc(BY_ID[x].name) + "</b><span>" + s.map(function (y) { var v = S.rows[y.planned_set_id]; return esc(setText({ set_role: y.set_role, actual: v.actual, target_reps: y.target_reps, other: v.synced, kept: v.kept })); }).join(" · ") + "</span></li>";
+      }).join("") + "</ul>" + (open ? '<p class="jx-small">' + open + (open === 1 ? " planned set was" : " planned sets were") + " not logged. Nothing was filled in for them.</p>" : "") + "</section>" +
+      '<section class="jc-xp" aria-label="XP"><div class="jx-row">' + (B ? B.rankEmblem("bronze", 52) : "") + '<div class="jx-grow1"><small class="jx-label">Bronze · demo</small>' +
+      (award ? '<b class="jc-xpn">+' + award + ' XP</b><span class="jx-p">First qualifying workout today</span>' : work.length ? '<b class="jc-xpn">+0 XP</b><span class="jx-p">Today’s 100 XP is already counted.</span>' : '<b class="jc-xpn">+0 XP</b><span class="jx-p">Save at least one working set to qualify.</span>') +
+      "</div></div>" +
+      '<div class="jc-bar" role="img" aria-label="' + S.xp.toLocaleString("en-GB") + ' of 2,500 XP to Silver"><i class="was" style="width:' + pct(before) + '%"></i><i class="now" style="left:' + pct(before) + "%;width:" + (pct(S.xp) - pct(before)) + '%"></i></div>' +
+      '<p class="jx-small">' + S.xp.toLocaleString("en-GB") + " / 2,500 XP to Silver · records and rank-up come after the core is verified</p></section>" +
+      (function () { var nb = S.finishedAt && S.done.length ? bests().fresh[S.done[S.done.length - 1].workout_id] || [] : []; return nb.length ? '<section class="jc-sec" aria-label="Personal bests"><p class="jx-label">Personal best · from confirmed sets</p><ul class="nx-done">' + nb.map(function (p) { return '<li class="nx-pb"><b>' + esc(BY_ID[p.now.exercise_id].name) + "</b><span>" + esc(actualText(p.now.actual)) + " · was " + esc(actualText(p.was.actual)) + "</span></li>"; }).join("") + "</ul></section>" : ""; })() +
+      (lastDone() ? '<section class="jc-sec" aria-label="Next session"><p class="jx-label">Next time · from these confirmed sets</p>' + nextList(planFor("next")) + "</section>" : "") +
+      '<div class="jx-grow"></div><div class="jx-actions"><button type="button" class="jx-cta" data-act="done">Done<span aria-hidden="true">→</span></button><button type="button" class="jx-ghost" data-act="tohistory">See it in History</button><button type="button" class="jx-link" data-tab="performance">See your progress</button></div></div>';
+  }
+  function finish() {
+    if (!S.w || S.finishedAt) return;              // once per workout: no second History entry, no second XP
+    S.finishedAt = Date.now(); S.rest = null;
+    var savedN = rows().filter(function (r) { return st(r) === "saved"; }).length;
+    var qualifies = rows().some(function (r) { return r.set_role === "work" && st(r) === "saved"; });
+    S.award = qualifies && S.xpDays.indexOf(TODAY) < 0 ? 100 : 0;    // 100 XP per qualifying day, once
+    if (S.award) { S.xpDays.push(TODAY); S.xp += 100; }
+    // History keeps only what the server confirmed (state "saved"), exactly as logged, next to the plan target.
+    var sets = rows().filter(function (r) { return st(r) === "saved"; }).map(function (r) { var v = S.rows[r.planned_set_id];
+      return { planned_set_id: r.planned_set_id, exercise_id: r.exercise_id, setup_id: r.setup_id, set_role: r.set_role, set_position: r.set_position - rowsOf(r.exercise_id).filter(function (y) { return y.set_role === "warmup"; }).length, target_reps: r.target_reps, actual: v.actual, set_id: v.set_id, workout_id: S.w.workout_id, logged_at: v.logged_at, other: !!v.synced, kept: !!v.kept }; });
+    var plan = planSummary(rows()).map(function (g) { return { x: g.x, s: g.work.length ? g.work[0].setup_id : null, work: g.work.length, reps: S.w.draft && S.w.draft[g.x] || (g.work.length ? g.work[0].target_reps : 8), rest: g.work.length ? g.work[0].rest_seconds || 90 : 90 }; }).filter(function (g) { return g.work; });
+    S.done.push({ workout_id: S.w.workout_id, name: S.w.name, day: TODAY, saved: savedN, open: rows().filter(function (r) { return !settled(r); }).length, xp: S.award,
+      mins: Math.max(1, Math.round((S.finishedAt - S.startedAt) / 60000)), sets: sets, plan: plan });
+    if (sets.some(function (x) { return x.set_role === "work"; })) S.pref = "next";
+    API.closeWorkout(S.w.workout_id);
+    save();
+  }
+
+  // ------------------------------------------------------------------ paused
+  function renderPaused() {
+    var n = pausedCount;
+    app.innerHTML = '<div class="jx-screen nx-paused' + enter("paused" + switching) + '"><span class="jx-tag">Session ended</span>' +
+      (switching ? '<h2 class="jx-h2" tabindex="-1">Leave ' + n + (n === 1 ? " unconfirmed set?" : " unconfirmed sets?") + "</h2>" +
+        '<p class="jx-p">They were not confirmed by the server. If you switch account now, they are removed from this device and never sent.</p>' +
+        '<div class="jx-grow"></div><div class="jx-actions"><button type="button" class="jx-cta" data-act="keepunsent">Keep them and sign in again<span aria-hidden="true">→</span></button><button type="button" class="jx-ghost" data-act="discard">Remove them and switch to ' + esc(userName(otherUser())) + '</button></div>'
+        : '<h2 class="jx-h2" tabindex="-1">Your training is hidden</h2><p class="jx-p">We couldn’t confirm who is signed in, so nothing is shown or sent until you are back.</p>' +
+          (n ? '<p class="nx-note">' + n + (n === 1 ? " set is" : " sets are") + " kept on this device, unsent. They are checked with the server before anything else happens.</p>" : "") +
+          '<div class="jx-grow"></div><div class="jx-actions"><button type="button" class="jx-cta" data-act="signin">Sign in again as ' + USER + '<span aria-hidden="true">→</span></button><button type="button" class="jx-ghost" data-act="switch">Use ' + esc(userName(otherUser())) + ' instead</button></div>') + "</div>";
+  }
+
+  // ------------------------------------------------------------------ routing
+  function go(screen, morph) {
+    var swap = function () { S.screen = screen; save(); render(); };
+    if (morph && document.startViewTransition && !reduced()) document.startViewTransition(swap); else swap();
+  }
+  // ------------------------------------------------------------------ Progress, Profile, Coach, Arena (demo 4)
+  // Personal best: the heaviest confirmed working set per exercise, setup and load basis (more reps at the same load
+  // also counts; bodyweight: most reps). A first workout sets the baseline and is never a "new" best.
+  function pbKey(x) { return x.exercise_id + "|" + setupOf(x) + "|" + x.actual.load_basis; }
+  function beats(a, b) {
+    if (!b) return true;
+    if (a.actual.weight_kg == null || b.actual.weight_kg == null) return a.actual.reps > b.actual.reps;
+    return a.actual.weight_kg > b.actual.weight_kg || (a.actual.weight_kg === b.actual.weight_kg && a.actual.reps > b.actual.reps);
+  }
+  function workRows(d) { return (d.sets || []).filter(function (x) { return x.set_role === "work"; }); }
+  function bests() {
+    var best = {}, when = {}, fresh = {};
+    S.done.forEach(function (d) {
+      var top = {};
+      workRows(d).forEach(function (x) { var k = pbKey(x); if (beats(x, top[k])) top[k] = x; });
+      fresh[d.workout_id] = [];
+      Object.keys(top).forEach(function (k) {
+        if (beats(top[k], best[k])) { if (best[k]) fresh[d.workout_id].push({ now: top[k], was: best[k] }); best[k] = top[k]; when[k] = d.day; }
+      });
+    });
+    return { best: best, when: when, fresh: fresh };
+  }
+  function pbLine(p) { return "New best · " + BY_ID[p.now.exercise_id].name + " " + actualText(p.now.actual) + " (was " + actualText(p.was.actual) + ")"; }
+  function volume(d) { return workRows(d).reduce(function (v, x) { return v + (x.actual.weight_kg || 0) * x.actual.reps; }, 0); }
+  function weekDays() {
+    var out = [];
+    S.done.forEach(function (d) { if (d.day >= "2026-12-07" && d.day <= "2026-12-13" && workRows(d).length && out.indexOf(d.day) < 0) out.push(d.day); });
+    return out;
+  }
+  function rankPanel() {
+    return '<section class="nx-panel nx-rank" aria-label="Rank"><div class="jx-row">' + (B ? B.rankEmblem("bronze", 44) : "") + '<div class="jx-grow1"><span class="jx-label">Bronze</span><b>' + S.xp.toLocaleString("en-GB") + ' XP</b><span class="jx-small">' + Math.max(0, 2500 - S.xp).toLocaleString("en-GB") + " to Silver · 100 XP per training day</span></div></div>" +
+      '<div class="jc-bar" role="img" aria-label="' + S.xp + ' of 2,500 XP to Silver"><i class="now" style="left:0;width:' + Math.min(100, S.xp / 25) + '%"></i></div></section>';
+  }
+  function pageHead(title, tag) {
+    return topbar() + '<div class="nx-page-h"><h2 class="jx-h2" tabindex="-1">' + title + "</h2>" + (tag ? '<span class="nx-sim">' + tag + "</span>" : "") + "</div>";
+  }
+  function firstStep(what) {
+    var id = offered();
+    return '<section class="nx-panel"><b>' + what + '</b><span class="jx-p">It starts with your first finished workout. Only confirmed sets count.</span>' +
+      (id ? '<button type="button" class="jx-ghost" data-act="startplan" data-plan="' + id + '"' + (inProgress() ? " disabled" : "") + ">Start " + esc(planFor(id).name) + "</button>"
+        : '<button type="button" class="jx-ghost" data-act="plan">Plan my workout</button>') + "</section>";
+  }
+  var METRICS = ["Volume", "Working sets", "Bench press"];
+  var METRIC_NAME = ["Load × reps per workout, as logged", "Confirmed working sets per workout", "Barbell Bench Press &middot; heaviest set"];
+  function renderPerformance() {
+    var list = S.done.filter(function (d) { return workRows(d).length; }).slice(-6), b = bests(), keys = Object.keys(b.best);
+    var m = S.metric || 0, fp = EX.bench.id;
+    var pts = list.map(function (d) {
+      var v = m === 0 ? volume(d) : m === 1 ? workRows(d).length
+        : workRows(d).filter(function (x) { return x.exercise_id === fp && x.actual.weight_kg != null; }).reduce(function (t, x) { return Math.max(t, x.actual.weight_kg); }, 0);
+      return { v: v, d: d };
+    }).filter(function (p) { return m !== 2 || p.v > 0; });
+    var vs = pts.map(function (p) { return p.v; }), hi = Math.max.apply(null, vs.concat([0])), lo = Math.min.apply(null, vs.length ? vs : [0]);
+    var x = function (i) { return pts.length < 2 ? 146 : 14 + i * (264 / (pts.length - 1)); };
+    var y = function (v) { return hi === lo ? 56 : 98 - 80 * (v - lo) / (hi - lo); };
+    var coords = pts.map(function (p, i) { return x(i).toFixed(1) + "," + y(p.v).toFixed(1); }).join(" ");
+    var unit = m === 1 ? " sets" : " kg";
+    var chart = pts.length ? '<div class="nx-chart"><span class="jx-label">' + METRIC_NAME[m] + "</span><b>" + pts[pts.length - 1].v.toLocaleString("en-GB") + unit + '</b><span class="jx-small">latest · ' + dayWord(pts[pts.length - 1].d.day) + "</span>" +
+      '<svg viewBox="0 0 292 112" role="img" aria-label="' + esc(METRIC_NAME[m] + ": " + pts.map(function (p) { return dayText(p.d.day + "T12:00:00Z") + " " + p.v.toLocaleString("en-GB"); }).join(", ")) + '">' +
+      [18, 46, 74, 102].map(function (g) { return '<path d="M0 ' + g + 'h292" class="g"/>'; }).join("") +
+      (pts.length > 1 ? '<polygon points="' + x(0).toFixed(1) + ",108 " + coords + " " + x(pts.length - 1).toFixed(1) + ',108" class="a"/><polyline points="' + coords + '" class="l"/>' : "") +
+      pts.map(function (p, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="4.5" class="' + (i === pts.length - 1 ? "p now" : "p") + '"/>'; }).join("") + "</svg>" +
+      '<div class="nx-chart-x" aria-hidden="true">' + pts.map(function (p) { return "<span>" + dayText(p.d.day + "T12:00:00Z") + "</span>"; }).join("") + "</div></div>"
+      : '<p class="jx-small">No bench press sets with a load yet.</p>';
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("perf") + '">' + pageHead("Progress", "Confirmed sets only") +
+      (list.length ? '<div class="nx-pills" role="radiogroup" aria-label="Metric">' + METRICS.map(function (t, i) { return '<button type="button" role="radio" data-metric="' + i + '" aria-checked="' + (m === i) + '">' + t + "</button>"; }).join("") + "</div>" +
+        '<section class="nx-panel">' + chart + "</section>" +
+        '<section class="nx-panel" aria-label="Personal bests"><div class="jx-row"><span class="jx-label">Personal bests</span><span class="jx-small">heaviest confirmed set</span></div><ul class="nx-done">' + keys.map(function (k) {
+          return "<li><b>" + esc(BY_ID[b.best[k].exercise_id].name) + "</b><span>" + esc(actualText(b.best[k].actual)) + " · " + dayWord(b.when[k]) + "</span></li>"; }).join("") + "</ul></section>" +
+        '<section class="nx-panel" aria-label="Consistency"><span class="jx-label">This week · 7–13 Dec</span><b>' + weekDays().length + ' of 7 days trained</b><span class="jx-small">' + workoutsDone() + (workoutsDone() === 1 ? " workout" : " workouts") + " in total · " + S.xp.toLocaleString("en-GB") + ' XP</span><button type="button" class="jx-link" data-tab="history">See every set in History</button></section>'
+        : firstStep("Your progress chart")) +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+  function renderProfile() {
+    var b = bests(), sets = S.done.reduce(function (t, d) { return t + workRows(d).length; }, 0);
+    var days = []; S.done.forEach(function (d) { if (workRows(d).length && days.indexOf(d.day) < 0) days.push(d.day); });
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("profile") + '">' + pageHead("Profile") +
+      '<section class="nx-id"><span class="nx-id-av" aria-hidden="true">' + (NAMES[API.owner] || ["", "D"])[1] + '</span><div class="jx-grow1"><b>' + esc(USER) + '</b><span class="nx-founder">Founding Athlete</span><span class="jx-small">Cosmetic demo status. It changes nothing in training.</span></div>' + (B ? B.rankEmblem("bronze", 56) : "") + "</section>" +
+      '<dl class="nx-stats"><div><dt>Workouts</dt><dd>' + workoutsDone() + "</dd></div><div><dt>Training days</dt><dd>" + days.length + "</dd></div><div><dt>Confirmed sets</dt><dd>" + sets + "</dd></div><div><dt>Personal bests</dt><dd>" + Object.keys(b.best).length + "</dd></div></dl>" +
+      rankPanel() +
+      '<section class="nx-panel" aria-label="Appearance"><span class="jx-label">Appearance</span><div class="jx-seg" role="group" aria-label="Theme">' + ["light", "dark"].map(function (t) { return '<button type="button" data-theme-app="' + t + '" aria-pressed="' + (S.theme === t) + '">' + (t === "light" ? "Light" : "Dark") + "</button>"; }).join("") + "</div>" +
+      '<div class="jx-seg" role="group" aria-label="Motion">' + [["system", "Motion: system"], ["reduce", "Reduce motion"]].map(function (t) { return '<button type="button" data-motion-app="' + t[0] + '" aria-pressed="' + (S.motion === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div></section>" +
+      '<section class="nx-panel" aria-label="More"><span class="jx-label">More</span><div class="nx-row-btns"><button type="button" class="jx-ghost" data-tab="coach">' + icon(I.coach) + 'Coach</button><button type="button" class="jx-ghost" data-tab="arena">' + icon(I.arena) + 'Arena</button><button type="button" class="jx-ghost" data-act="answers">Guided answers</button></div></section>' +
+      '<section class="nx-panel" aria-label="Account"><span class="jx-label">Account</span><span class="jx-small">Signed in · synthetic demo account. Nothing is sent anywhere; data stays on this device until you reset it.</span>' +
+      '<div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="switchuser">Switch to ' + esc(userName(otherUser())) + '</button></div>' +
+      (S.confirmReset ? '<p class="jx-small">This removes both demo users’ workouts, History and XP on this device.</p><div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="resetdemo">Yes, reset demo data</button><button type="button" class="jx-link" data-act="keepdemo">Cancel</button></div>'
+        : '<button type="button" class="jx-link" data-act="askreset">Reset demo data</button>') + "</section>" +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+  function renderCoach() {
+    var k = S.coach || 0, p = planFor("coach" + k), g = planSummary(p.rows), n = workoutsDone();
+    var note = n ? "You have " + n + (n === 1 ? " confirmed workout" : " confirmed workouts") + ". Targets come from those sets and never go above your plan. You always choose the load."
+      : "No workouts yet, so every load starts open. Start light and keep a few reps in reserve.";
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("coach") + '">' + pageHead("Coach", "Simulated") +
+      '<p class="nx-simnote">A simulated coach for this demo. It uses the same rules as Guided and Next session. No AI, and nothing is sent.</p>' +
+      '<p class="jx-coach">' + esc(note) + "</p>" +
+      '<span class="jx-label">What fits today?</span><div class="nx-pills" role="radiogroup" aria-label="Session type">' + COACH.map(function (c, i) { return '<button type="button" role="radio" data-coach="' + i + '" aria-checked="' + (k === i) + '">' + c[0] + "</button>"; }).join("") + "</div>" +
+      '<section class="nx-panel" aria-label="Suggested plan"><span class="jx-label">' + esc(COACH[k][1]) + "</span><b>" + esc(p.name) + '</b><span class="jx-small">' + g.length + (g.length === 1 ? " exercise" : " exercises") + " · about " + minutes(p.rows) + " min</span>" +
+      '<ul class="nx-chips">' + g.map(function (x) { return "<li>" + esc(BY_ID[x.x].name) + " · " + x.work.length + "×</li>"; }).join("") + "</ul>" +
+      '<div class="nx-row-btns"><button type="button" class="jx-ghost" data-act="seeplan" data-plan="coach' + k + '"' + (inProgress() ? " disabled" : "") + ">Review plan</button>" + (inProgress() ? '<span class="jx-small">Finish or resume the current workout first.</span>' : "") + "</div></section>" +
+      '<button type="button" class="jx-link" data-act="plan">Plan with Guided instead</button>' +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+  var RIVALS = [["Athlete K", 5], ["Athlete M", 4], ["Athlete R", 2]];
+  function renderArena() {
+    var mine = weekDays().length, board = RIVALS.concat(S.arena ? [["You", mine]] : []).slice().sort(function (a, b) { return b[1] - a[1]; });
+    app.innerHTML = '<div class="jx-screen nx-shell' + enter("arena") + '">' + pageHead("Arena", "Simulated") +
+      '<p class="nx-simnote">A simulated challenge. The other athletes are made up, nobody sees you, and nothing is shared or sent.</p>' +
+      '<section class="nx-hero nx-cup"><span class="jx-tag jx-tag--inv">Weekly challenge · 7–13 Dec</span><b>Consistency Cup</b><span>One point per training day. You have ' + mine + (mine === 1 ? " point" : " points") + " from your confirmed workouts.</span></section>" +
+      '<section class="nx-panel" aria-label="Board"><span class="jx-label">Board</span><ol class="nx-board">' + board.map(function (r, i) {
+        return '<li class="' + (r[0] === "You" ? "me" : "") + '"><span>' + (i + 1) + "</span><b>" + esc(r[0] === "You" ? USER + " (you)" : r[0]) + "</b><em>" + r[1] + (r[1] === 1 ? " day" : " days") + "</em></li>"; }).join("") + "</ol>" +
+      '<button type="button" class="jx-ghost" data-act="arena">' + (S.arena ? "Leave the demo challenge" : "Join the demo challenge") + "</button></section>" +
+      '<div class="jx-grow"></div>' + tabbar() + "</div>";
+  }
+  function render() {
+    stopTick();
+    if (paused) renderPaused();
+    else {
+      if (S.screen === "focus" && !S.w) S.screen = "train";
+      if (S.screen === "complete" && !S.finishedAt) S.screen = S.w ? "focus" : "dashboard";
+      ({ dashboard: renderDashboard, train: renderTrain, history: renderHistory, guided: renderGuided, today: renderToday, focus: renderFocus, complete: renderComplete, performance: renderPerformance, profile: renderProfile, coach: renderCoach, arena: renderArena })[S.screen]();
+    }
+    alertBanner();
+    var h = app.querySelector(".jx-h2, .jc-h");
+    if (h && S.screen !== "focus") { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    applyPrefs();
+  }
+  /** Device storage trouble is said plainly, on every screen, until the demo is reopened. */
+  function alertBanner() {
+    if (!storageBad || app.querySelector(".nx-alert")) return;
+    var box = app.querySelector(".jx-screen"); if (!box) return;
+    box.insertAdjacentHTML("afterbegin", '<div class="nx-alert" role="alert"><b>This device can’t save right now.</b><span>Sets the server already confirmed are safe. New sets are not sent until this device can store them first. Free up storage, then reopen.</span><button type="button" class="jx-ghost" data-act="reopen">Reopen</button></div>');
+  }
+  function renderSafe() {
+    if (paused) return render();
+    if (S.screen === "focus") {
+      var a = document.activeElement, key = a && a.dataset ? Object.keys(a.dataset)[0] : null, val = key ? a.dataset[key] : null;
+      renderFocus(); alertBanner();
+      if (key) { var again = app.querySelector("[data-" + key.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }) + '="' + val + '"]'); if (again && !again.disabled) again.focus({ preventScroll: true }); }
+    } else if (S.screen === "dashboard" || S.screen === "train" || S.screen === "history") render();
+  }
+  function newWorkoutState() { S.w = null; S.rows = {}; S.drafts = {}; S.rest = null; S.restFor = {}; S.hapticFor = {}; S.startedAt = null; S.finishedAt = null; S.award = 0; S.cur = 0; skip = {}; }
+  // The local pain note is not cleared here: it must keep hiding the suggestion on Complete, History, Dashboard and
+  // Today until a new workout starts (startWorkout), the page reloads or closes, or the demo user changes or resets (QA, msg_8dfdf815dded).
+  function startWorkout() {
+    pain = {}; skip = {};                            // a new workout starts without the previous local pain note
+    var plan = planFor(S.scenario), my = epoch;
+    var cta = app.querySelector('[data-act="start"], [data-act="startplan"]'); if (cta) { cta.disabled = true; cta.firstChild.textContent = "Starting…"; }
+    API.startPlannedWorkout(plan).then(function (res) {
+      if (my !== epoch) return;
+      if (res.status === 401) return pause();
+      if (res.status !== 201) { render(); say("Could not start. Try again."); return; }
+      newWorkoutState();
+      S.w = { workout_id: res.body.workout_id, plan_version: res.body.plan_version, name: plan.name, rows: res.body.rows, draft: plan.draft || null };
+      S.startedAt = Date.now();
+      go("focus", true); syncAll();
+    }, function () { render(); say("No answer. Nothing was started."); });
+  }
+  function selectCase(id) {
+    if (Object.keys(P).length) { say("Resolve the unsaved sets in the current workout first."); return; }
+    newWorkoutState(); S.scenario = id;
+    if (id === "example" || id === "exampleB") API.dropWorkout(EXAMPLE_WID); // each case starts from the shared fixture
+    if (id === "guided") { S.gstep = 0; S.screen = guidedReady() ? "today" : "guided"; } else S.screen = "today";
+    paused = !API.signedIn(); save(); render(); say((CASES[id] ? CASES[id].name : "Your plan") + " ready.");
+  }
+
+  app.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.disabled) return;
+    var d = b.dataset;
+    // paused
+    if (d.act === "signin" || d.act === "keepunsent") { resume(); return; }
+    if (d.act === "switch") { pausedCount = storedPending(); if (!pausedCount) { switchUser(otherUser()); return; } switching = true; render(); return; }
+    if (d.act === "discard") {
+      try { window.NISOResume.create({ owner: API.owner, storage: DEV, api: API, now: Date.now }).clearOwner(); }
+      catch (e) { storageBad = true; render(); say("Couldn’t remove them: this device can’t change its storage. Nothing was removed."); return; }
+      switchUser(otherUser()); say("Unconfirmed sets removed from this device. Signed in as " + USER + "."); return;
+    }
+    if (d.act === "switchuser") { S.account = false; save(); if (Object.keys(P).length) { epoch += 1; if (LOG) LOG.bump(); LOG = null; P = {}; pausedCount = storedPending(); paused = true; switching = true; render(); return; } switchUser(otherUser()); return; }
+    if (d.act === "askreset") { S.confirmReset = true; render(); return; }
+    if (d.act === "keepdemo") { S.confirmReset = false; render(); return; }
+    if (d.act === "resetdemo") { resetDemo(); return; }
+    if (d.act === "reopen") { location.reload(); return; }
+    // shell
+    if (d.tab) { S.account = false; S.confirmReset = false; go(d.tab); return; }
+    if (d.metric != null) { S.metric = Number(d.metric); save(); render(); var mb = app.querySelector('[data-metric="' + d.metric + '"]'); if (mb) mb.focus(); return; }
+    if (d.coach != null) { S.coach = Number(d.coach); save(); render(); var cb = app.querySelector('[data-coach="' + d.coach + '"]'); if (cb) cb.focus(); return; }
+    if (d.act === "arena") { S.arena = !S.arena; save(); render(); say(S.arena ? "Joined the demo challenge. Nothing is shared." : "Left the demo challenge."); return; }
+    if (d.themeApp) { S.theme = d.themeApp; save(); render(); return; }
+    if (d.motionApp) { S.motion = d.motionApp; save(); render(); return; }
+    if (d.act === "account") { S.account = !S.account; save(); render(); var av = app.querySelector('[data-act="account"]'); if (av) av.focus(); return; }
+    if (b.hasAttribute("data-signout-app")) { S.account = false; API.setSignedIn(false); pause(); say("Session ended. Your training is hidden."); return; }
+    if (d.act === "plan") { S.scenario = "guided"; S.gstep = 0; go("guided"); return; }
+    if (d.act === "answers") { S.scenario = "guided"; S.gstep = gsteps().length + 1; go("guided"); return; }
+    if (d.act === "resume") { go("focus", true); syncAll(); return; }
+    if (d.act === "leave") { go("dashboard"); return; }
+    if (d.act === "totrain") { go("train"); return; }
+    if (d.case) { selectCase(d.case); return; }
+    // guided
+    if (d.opt != null) { var key = gsteps()[S.gstep - 1]; S.a[key] = key === "time" ? Number(d.opt) : d.opt; save(); renderGuided(); var again = app.querySelector('[data-opt="' + CSS.escape(d.opt) + '"]'); if (again) again.focus(); return; }
+    if (d.goto) { S.gstep = Number(d.goto); S.screen = "guided"; save(); render(); return; }
+    if (d.act === "gnext") { S.gstep = Math.min(gsteps().length + 1, S.gstep + 1); save(); render(); return; }
+    if (d.act === "gback") { if (S.gstep === 0) { go("dashboard"); return; } S.gstep = Math.max(0, S.gstep - 1); save(); render(); return; }
+    if (d.act === "gdone") { if (!inProgress()) newWorkoutState(); S.scenario = "guided"; S.pref = "guided"; go("dashboard"); say("Your first session is ready."); return; }
+    if (d.act === "startplan") { if (inProgress()) { go("focus", true); syncAll(); return; } newWorkoutState(); S.scenario = d.plan; startWorkout(); return; }
+    if (d.act === "seeplan") { if (!inProgress()) { newWorkoutState(); S.scenario = d.plan; } go("today"); return; }
+    if (d.act === "tohistory") { newWorkoutState(); go("history"); return; }
+    if (d.act === "totoday") { if (!inProgress()) { newWorkoutState(); S.scenario = "guided"; } go("today"); return; }
+    if (d.act === "start") { startWorkout(); return; }
+    // focus
+    if (d.log) { var r = byId(d.log); if (r) logRow(r); return; }
+    if (d.qlog) { document.getElementById("jf-sheet").hidden = true; var rq = byId(d.qlog); if (rq) logRow(rq); return; }
+    if (d.qopen != null) { document.getElementById("jf-sheet").hidden = true; moveTo(Number(d.qopen), true); return; }
+    if (d.resend) { var p = P[d.resend]; if (p && LOG) { p.state = "sending"; renderSafe(); run(d.resend, LOG.retry(d.resend), "retry"); } return; }
+    if (d.recheck) { var pr = P[d.recheck]; if (pr && LOG) { pr.state = "checking"; renderSafe(); run(d.recheck, LOG.check(d.recheck), "check"); } return; }
+    if (b.hasAttribute("data-sync")) { syncAll(); return; }
+    if (d.drop) { if (LOG && LOG.drop(d.drop)) { delete P[d.drop]; S.rows[d.drop] = { state: "open" }; save(); renderSafe(); say("Not sent. Edit the set and log it again."); } else say("Check this set again first."); return; }
+    if (d.keep) { var pk = P[d.keep]; if (pk && LOG) { pk.working = true; renderSafe(); run(d.keep, LOG.keepServer(d.keep), "keep"); } return; }
+    if (d.basis) { var bc = b.closest(".jf-card"), cr = bc && currentRow(bc.dataset.x); if (!cr || st(cr) !== "open") return; var dd = Object.assign({}, draft(cr)); dd.basis = d.basis; if (d.basis === "bodyweight") dd.kg = null; S.drafts[cr.planned_set_id] = dd; save(); renderSafe(); return; }
+    if (d.skip) { var sx = d.skip; skip[sx] = !skip[sx]; renderSafe(); say(skip[sx] ? BY_ID[sx].name + " skipped. Nothing is logged for it." : BY_ID[sx].name + " is back."); return; }
+    if (d.pain) { var x = d.pain; pain[x] = !pain[x]; if (pain[x]) rowsOf(x).forEach(function (y) { var dr = S.drafts[y.planned_set_id]; if (dr && dr.from) delete S.drafts[y.planned_set_id]; }); renderSafe(); say(pain[x] ? "Pain noted on this device. No suggestion for " + BY_ID[x].name + " today." : "Pain note removed."); return; }
+    if (d.fmove) { moveTo(S.cur + Number(d.fmove), true); return; }
+    if (d.rest) {
+      if (!S.rest) return;
+      if (d.rest === "skip") { S.rest = null; save(); var bx = app.querySelector("[data-rest-box]"); if (bx) bx.remove(); say("Rest skipped."); return; }
+      S.rest.total = Math.max(15, S.rest.total + Number(d.rest)); save(); paintClock(); return;
+    }
+    if (d.restpick) {
+      S.restPick = d.restpick === "plan" ? null : Number(d.restpick);
+      if (S.rest) S.rest.total = S.restPick || S.rest.plan;
+      save();
+      document.querySelectorAll("[data-restpick]").forEach(function (y) { y.setAttribute("aria-checked", String(y.dataset.restpick === d.restpick)); });
+      paintClock(); say(S.restPick ? "Rest set to " + clock(S.restPick) + " for this workout." : "Rest follows the plan."); return;
+    }
+    if (d.act === "quick") { quickSheet(); return; }
+    if (d.act === "qclose") { document.getElementById("jf-sheet").hidden = true; var q = app.querySelector('[data-act="quick"]'); if (q) q.focus(); return; }
+    if (d.act === "finish") {
+      var left = rows().filter(function (y) { return !settled(y); }).length, savedN = rows().filter(function (y) { return st(y) === "saved"; }).length;
+      if (!savedN) { newWorkoutState(); go("train"); say("Nothing was saved, so nothing was recorded."); return; }
+      if (left && !b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = left + (left === 1 ? " set" : " sets") + " left · finish?"; return; }
+      finish(); go("complete", true); return;
+    }
+    if (d.act === "complete") { finish(); go("complete", true); return; }
+    if (d.act === "done") { newWorkoutState(); go("dashboard"); return; }
+  });
+  app.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { var sh = document.getElementById("jf-sheet"); if (sh && !sh.hidden) { sh.hidden = true; var q = app.querySelector('[data-act="quick"]'); if (q) q.focus(); } }
+    if (S.screen === "focus" && !paused && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.target.matches("input")) moveTo(S.cur + (e.key === "ArrowRight" ? 1 : -1), true);
+  });
+
+  // ------------------------------------------------------------------ lab controls
+  function on(sel, f) { document.querySelectorAll(sel).forEach(function (b) { b.addEventListener("click", function () { f(b); }); }); }
+  on("[data-theme-btn]", function (b) { S.theme = b.dataset.themeBtn; save(); applyPrefs(); });
+  on("[data-motion-btn]", function (b) { S.motion = b.dataset.motionBtn; save(); applyPrefs(); });
+  on("[data-speed-btn]", function (b) { S.speed = Number(b.dataset.speedBtn); save(); applyPrefs(); });
+  on("[data-scenario]", function (b) { selectCase(b.dataset.scenario); });
+  on("[data-fault]", function (b) { API.setFault(b.dataset.fault); applyPrefs(); });
+  on("[data-signout]", function () { API.setSignedIn(false); pause(); say("Session ended. Your training is hidden."); });
+
+  var blankBtn = document.getElementById("nx-blank"); if (blankBtn) blankBtn.addEventListener("click", blankDemo);
+  on("[data-storage]", function (b) { DEV.fault = b.dataset.storage === "fail"; applyPrefs(); traceLine(DEV.fault ? "Device storage now fails (lab)" : "Device storage works again (lab). Reopen to recover.", "note"); });
+  if (sysReduce.addEventListener) sysReduce.addEventListener("change", applyPrefs);
+  var logo = document.getElementById("nx-logo"); if (logo) logo.innerHTML = B ? B.wordmark(16, "NISO") : "NISO";
+  var lab = document.getElementById("nx-lab"); if (lab && matchMedia("(max-width: 760px)").matches) lab.open = false;
+
+  // ------------------------------------------------------------------ start: signed in as the demo athlete; an open workout re-reads every row first
+  paused = !API.signedIn();
+  if (paused) pausedCount = storedPending(); else openLog();
+  applyPrefs(); render();
+  if (!paused && S.w && !S.finishedAt) syncAll();
+})();
+
+</script>
+</body>
+</html>
